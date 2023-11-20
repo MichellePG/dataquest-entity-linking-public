@@ -1,11 +1,13 @@
-import { CountButton } from "~features/count-button"
+import TitleCard from "~components/TitleCard"
 
 import "~style.css"
 
 function IndexPopup() {
   return (
-    <div className="plasmo-flex plasmo-items-center plasmo-justify-center plasmo-h-16 plasmo-w-40">
-      <CountButton />
+    <div className="flex flex-col items-center justify-start h-60 w-80">
+      <div className="mt-4">
+        <TitleCard title={"Wikidata Web Navigation"} />
+      </div>
     </div>
   )
 }
