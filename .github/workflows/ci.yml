@@ -15,10 +15,13 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v1
         with:
-          node-version: "14"
+          node-version: "14" # Use the Node.js version that matches your project requirements
+
+      - name: Install pnpm
+        run: npm install -g pnpm
 
       - name: Install Dependencies
-        run: npm install
+        run: pnpm install
 
       - name: Run ESLint
-        run: npx eslint .
+        run: pnpm eslint ./src/**/*.tsx
