@@ -1,4 +1,4 @@
-name: ESLint Check
+name: Build and ESLint Check
 
 on:
   push:
@@ -22,6 +22,9 @@ jobs:
 
       - name: Install Dependencies
         run: pnpm install
+
+      - name: Build Project
+        run: pnpm build
 
       - name: Run ESLint
         run: pnpm eslint ./src/**/*.tsx
