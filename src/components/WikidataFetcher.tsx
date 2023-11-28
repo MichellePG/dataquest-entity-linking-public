@@ -1,23 +1,33 @@
 import React, { useEffect, useState } from "react"
 
-const WikidataFetcher = ({ pageURL }) => {
-  const genQuery = (url) => `SELECT ?iri ?iriLabel WHERE {
-        BIND(URI("${url}") AS ?uri)
-        ?iri wdt:P2699|wdt:P856|wdt:P854|wdt:P1065|wdt:P1581|wdt:P973|wdt:P8214|wdt:P7014|wdt:P6378|wdt:P7101|wdt:P2888 ?uri .
-        SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
-      }
-      LIMIT 100`
+import LoadingSpinner from "./LoadingSpinner"
 
-  const [query, setQuery] = useState("")
-  const [data, setData] = useState(null)
+type WikidataItem = {
+  iri: string
+  iriLabel: string
+}
+
+const WikidataFetcher: React.FC<{ pageURL: string }> = ({ pageURL }) => {
+  const [data, setData] = useState<WikidataItem[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
   useEffect(() => {
-    setQuery(genQuery(pageURL))
+    // Function to generate the default SPARQL query with the given URL
+    const generateDefaultQuery = (url: string) => `
+SELECT ?iri ?iriLabel WHERE {
+  BIND(URI("${url}") AS ?uri)
+  ?iri wdt:P2699|wdt:P856|wdt:P854|wdt:P1065|wdt:P1581|wdt:P973|wdt:P8214|wdt:P7014|wdt:P6378|wdt:P7101|wdt:P2888 ?uri .
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
+}
+LIMIT 100
+    `
+
+    const query = generateDefaultQuery(pageURL)
+    fetchWikidata(query)
   }, [pageURL])
 
-  const fetchWikidata = async () => {
+  const fetchWikidata = async (query: string) => {
     const encodedQuery = encodeURIComponent(query)
     const endpoint = `https://query.wikidata.org/sparql?query=${encodedQuery}&format=json`
 
@@ -34,12 +44,14 @@ const WikidataFetcher = ({ pageURL }) => {
       }
 
       const jsonData = await response.json()
-      const extractedData = jsonData.results.bindings.map((item) => {
-        return {
+
+      const extractedData: WikidataItem[] = jsonData.results.bindings.map(
+        (item) => ({
           iri: item.iri.value,
-          label: item.iriLabel.value
-        }
-      })
+          iriLabel: item.iriLabel.value
+        })
+      )
+
       setData(extractedData)
     } catch (e) {
       setError(`Failed to fetch data: ${e.message}`)
@@ -49,20 +61,25 @@ const WikidataFetcher = ({ pageURL }) => {
   }
 
   return (
-    <div>
-      <textarea
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Your SPARQL query will appear here"
-        rows={10}
-        style={{ width: "100%" }}
-        disabled
-      />
-      <button onClick={fetchWikidata} disabled={loading || !pageURL}>
-        {loading ? "Loading..." : "Fetch Data"}
-      </button>
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      {data && <pre>{JSON.stringify(data, null, 2)}</pre>}
+    <div className="max-w-xl mx-auto my-10 p-5 border rounded-lg shadow">
+      {loading && <LoadingSpinner />}
+      {error && <p className="text-center text-red-500">{error}</p>}
+      {data && (
+        <div className="space-y-4">
+          {data.map((item, index) => (
+            <div key={index} className="bg-gray-100 p-4 rounded-md shadow">
+              <p className="font-bold text-lg">{item.iriLabel}</p>
+              <a
+                href={item.iri}
+                className="text-blue-600 hover:text-blue-800"
+                target="_blank"
+                rel="noopener noreferrer">
+                {item.iri}
+              </a>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
