@@ -64,7 +64,7 @@ LIMIT 100
     <div className="max-w-xl mx-auto my-10 p-5 border rounded-lg shadow">
       {loading && <LoadingSpinner />}
       {error && <p className="text-center text-red-500">{error}</p>}
-      {data && (
+      {data && data.length > 0 ? (
         <div className="space-y-4">
           {data.map((item, index) => (
             <div key={index} className="bg-gray-100 p-4 rounded-md shadow">
@@ -79,7 +79,11 @@ LIMIT 100
             </div>
           ))}
         </div>
-      )}
+      ) : data && data.length === 0 ? (
+        <p className="text-center text-gray-600">
+          No results found for the provided URL.
+        </p>
+      ) : null}
     </div>
   )
 }
