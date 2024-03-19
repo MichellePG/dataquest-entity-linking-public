@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
 
 import CurrentUrl from "~components/CurrentUrl"
+import EntityDisplay from "~components/EntityDisplay"
+import OfficialWebsiteDisplay from "~components/OfficialWebsiteDisplay"
 import TitleCard from "~components/TitleCard"
-import WikidataFetcher from "~components/WikidataFetcher"
 
 import "~style.css"
 
@@ -28,7 +29,10 @@ function IndexPopup() {
         <CurrentUrl pageURL={currentURL} />
       </div>
       <div>
-        <WikidataFetcher pageURL={currentURL} />
+        <OfficialWebsiteDisplay pageURL={currentURL} />
+      </div>
+      <div>
+        <EntityDisplay pageURL={currentURL} />
       </div>
     </div>
   )

@@ -7,23 +7,47 @@ type WikidataItem = {
   iriLabel: string
 }
 
-const WikidataFetcher: React.FC<{ pageURL: string }> = ({ pageURL }) => {
+const EntityDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
   const [data, setData] = useState<WikidataItem[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
   useEffect(() => {
-    // Function to generate the default SPARQL query with the given URL
-    const generateDefaultQuery = (url: string) => `
-SELECT ?iri ?iriLabel WHERE {
-  BIND(URI("${url}") AS ?uri)
-  ?iri wdt:P2699|wdt:P856|wdt:P854|wdt:P1065|wdt:P1581|wdt:P973|wdt:P8214|wdt:P7014|wdt:P6378|wdt:P7101|wdt:P2888 ?uri .
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
+    const generateEntityQuery = (url: string) => `
+        PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+SELECT DISTINCT ?iriLabel ?iri WHERE {
+  hint:Query hint:optimizer "None".
+  VALUES ( ?test_url0 ) { ('${url}') }
+  {?prop p:P1630/ps:P1630 ?formatter_url0 .}  UNION  {?prop p:P3303/ps:P3303 ?formatter_url0 .}
+  BIND (REPLACE(?test_url0,"^https://","") AS ?test_url1)
+  BIND (REPLACE(?test_url1,"^http://","") AS ?test_url2)
+  BIND (REPLACE(?test_url2,"^www.","") AS ?test_url)
+  BIND (REPLACE(?formatter_url0,"^https://","") AS ?formatter_url1)
+  BIND (REPLACE(?formatter_url1,"^http://","") AS ?formatter_url2)
+  BIND (REPLACE(?formatter_url2,"^www.","") AS ?formatter_url)
+  FILTER (CONTAINS( ?formatter_url, "$1" ) )
+  BIND (STRBEFORE( ?formatter_url, "$1" ) AS ?f_url_start )
+  BIND (STRAFTER( ?formatter_url, "$1" ) AS ?f_url_end )
+  FILTER(STRSTARTS( ?test_url, ?f_url_start ))
+  FILTER(STRENDS( ?test_url, ?f_url_end ))
+  BIND ( SUBSTR( ?test_url, 1+STRLEN(?f_url_start), STRLEN(?test_url)-STRLEN(?f_url_start)-STRLEN(?f_url_end) ) AS ?id_uncut )
+  {?prop p:P1793/ps:P1793 ?regex .}
+  UNION
+  {?prop p:P2302 ?statement .
+   ?statement ?ps wd:Q21502404 .
+   ?statement pq:P1793 ?regex .}
+  BIND ( REPLACE (?id_uncut, CONCAT("(",?regex,").*"),"$1","i") AS ?id )
+  BIND ( LCASE(?id) AS ?lcid)
+  ?prop wikibase:directClaim ?propRel .
+  {?iri ?propRel ?id .} UNION {?iri ?propRel ?lcid .}
+  SERVICE wikibase:label { bd:serviceParam wikibase:language 'en' } .
 }
-LIMIT 100
-    `
-
-    const query = generateDefaultQuery(pageURL)
+ORDER BY ASC(?name)
+        `
+    const query = generateEntityQuery(pageURL)
     fetchWikidata(query)
   }, [pageURL])
 
@@ -88,4 +112,4 @@ LIMIT 100
   )
 }
 
-export default WikidataFetcher
+export default EntityDisplay
