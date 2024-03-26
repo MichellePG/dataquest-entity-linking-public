@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from "react"
 
+import { Storage } from "@plasmohq/storage"
+
 import { type WikidataItem } from "~types/types"
 import { preprocessUrl } from "~utils/url"
 
@@ -9,6 +11,8 @@ const EntityDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
   const [data, setData] = useState<WikidataItem[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+
+  const storage = new Storage({ area: "local" })
 
   useEffect(() => {
     const generateEntityQuery = (url: string) => `
@@ -75,6 +79,9 @@ const EntityDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
       )
 
       setData(extractedData)
+
+      // Store the data in the local storage
+      storage.set("wikidata-iri", extractedData)
     } catch (e) {
       setError(`Failed to fetch data: ${e.message}`)
     } finally {
