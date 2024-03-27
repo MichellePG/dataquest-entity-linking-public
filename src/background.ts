@@ -14,3 +14,16 @@ async function callAPI() {
 chrome.runtime.onInstalled.addListener(() => {
   callAPI()
 })
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === "changeIcon") {
+    chrome.action.setIcon(
+      {
+        path: "/my-icon.png"
+      },
+      () => {
+        console.log("Icon changed")
+      }
+    )
+  }
+})
