@@ -2,13 +2,15 @@ import React, { useEffect, useState } from "react"
 
 import { Storage } from "@plasmohq/storage"
 
+import useWikidataStore from "~stores/useWikidataStore"
 import { type WikidataItem } from "~types/types"
 import { preprocessUrl } from "~utils/url"
 
 import LoadingSpinner from "./LoadingSpinner"
 
 const EntityDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
-  const [data, setData] = useState<WikidataItem[]>([])
+  //const [data, setData] = useState<WikidataItem[]>([])
+  const { data, setData } = useWikidataStore()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 

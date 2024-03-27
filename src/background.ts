@@ -15,7 +15,7 @@ chrome.runtime.onInstalled.addListener(() => {
   callAPI()
 })
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message) => {
   if (message.action === "changeIcon") {
     chrome.action.setIcon(
       {
