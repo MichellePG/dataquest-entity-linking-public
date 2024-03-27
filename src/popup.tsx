@@ -24,7 +24,7 @@ function IndexPopup() {
   }, [])
 
   return (
-    <div className="flex flex-col items-center justify-start h-60 w-80">
+    <div className="flex flex-col items-center justify-start h-auto w-96">
       <div className="mt-4">
         <TitleCard title={"Wikidata Web Navigation"} />
       </div>
@@ -37,7 +37,12 @@ function IndexPopup() {
       <div>
         <EntityDisplay pageURL={currentURL} />
       </div>
-      <div>Data from Zustand: {JSON.stringify(data)}</div>
+      <div className="mt-4 w-full overflow-auto">
+        <pre className="whitespace-pre-wrap break-words">
+          Data from Zustand
+          {JSON.stringify(data, null, 2)}
+        </pre>
+      </div>
     </div>
   )
 }
