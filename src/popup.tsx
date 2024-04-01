@@ -16,7 +16,6 @@ function IndexPopup() {
   useEffect(() => {
     const getCurrentTabURL = () => {
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        // Set the URL of the active tab to the state
         setCurrentURL(tabs[0]?.url || "No active tab")
       })
     }
@@ -24,21 +23,21 @@ function IndexPopup() {
   }, [])
 
   return (
-    <div className="flex flex-col items-center justify-start h-auto w-96">
-      <div className="mt-4">
-        <TitleCard title={"Wikidata Web Navzxcczxigation"} />
+    <div className="flex flex-col items-center justify-start h-auto w-96 bg-slate-900 p-4 shadow-lg border border-gray-700">
+      <div className="mt-4 w-full">
+        <TitleCard title={"Wikidata Web Navigation"} />
       </div>
-      <div className="mt-4">
+      <div className="mt-4 w-full">
         <CurrentUrl pageURL={currentURL} />
       </div>
-      <div>
+      <div className="w-full">
         <OfficialWebsiteDisplay pageURL={currentURL} />
       </div>
-      <div>
+      <div className="w-full">
         <EntityDisplay pageURL={currentURL} />
       </div>
-      <div className="mt-4 w-full overflow-auto">
-        <pre className="whitespace-pre-wrap break-words">
+      <div className="mt-4 w-full overflow-auto max-h-60">
+        <pre className="whitespace-pre-wrap break-words text-xs">
           Data from Zustand
           {JSON.stringify(data, null, 2)}
         </pre>
