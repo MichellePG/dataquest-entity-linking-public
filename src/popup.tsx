@@ -26,7 +26,7 @@ function IndexPopup() {
   return (
     <div className="flex flex-col items-center justify-start h-auto w-96">
       <div className="mt-4">
-        <TitleCard title={"Wikidata Web Navigation"} />
+        <TitleCard title={"Wikidata Web Navzxcczxigation"} />
       </div>
       <div className="mt-4">
         <CurrentUrl pageURL={currentURL} />
