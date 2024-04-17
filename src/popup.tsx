@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 
 import CurrentUrl from "~components/CurrentUrl"
 import EntityDisplay from "~components/EntityDisplay"
+import InfoCard from "~components/InfoCard"
 import OfficialWebsiteDisplay from "~components/OfficialWebsiteDisplay"
 import TitleCard from "~components/TitleCard"
 
@@ -34,11 +35,8 @@ function IndexPopup() {
       <div className="w-full">
         <EntityDisplay pageURL={currentURL} />
       </div>
-      <div className="mt-4 w-full overflow-auto max-h-60">
-        <pre className="whitespace-pre-wrap break-words text-xs">
-          Data from Zustand
-          {JSON.stringify(data, null, 2)}
-        </pre>
+      <div className="w-full">
+        <InfoCard iri={data[0]?.iri} />
       </div>
     </div>
   )
