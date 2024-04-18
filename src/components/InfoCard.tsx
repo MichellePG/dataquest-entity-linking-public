@@ -51,9 +51,11 @@ const InfoCard = ({ iri }: { iri: string }) => {
           <p className="text-sm">{data?.item}</p>
           <p className="text-sm text-gray-500">{data?.itemLabel}</p>
         </div>
-        <div className="w-1/2 flex justify-end items-center">
-          <img src={data?.image} alt="Entity Image" className="w-auto h-24" />
-        </div>
+        {data?.image && (
+          <div className="w-1/2 flex justify-end items-center">
+            <img src={data?.image} alt="Entity Image" className="w-auto h-24" />
+          </div>
+        )}
       </div>
     </div>
   )
