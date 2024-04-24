@@ -45,11 +45,11 @@ const InfoCard = ({ iri }: { iri: string }) => {
   }
 
   return (
-    <div className="max-w-xl w-full border border-gray-700 p-4">
+    <div className="max-w-xl w-full p-4 bg-gray-100">
       <div className="flex items-start justify-between mt-2">
         <div className="w-1/2">
           <p className="text-sm">{data?.item}</p>
-          <p className="text-sm text-gray-500">{data?.itemLabel}</p>
+          <p className="text-sm text-gray-700">{data?.itemLabel}</p>
         </div>
         {data?.image && (
           <div className="w-1/2 flex justify-end items-center">

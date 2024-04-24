@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react"
 
-import CurrentUrl from "~components/CurrentUrl"
 import EntityDisplay from "~components/EntityDisplay"
 import InfoCard from "~components/InfoCard"
 import OfficialWebsiteDisplay from "~components/OfficialWebsiteDisplay"
@@ -26,9 +25,6 @@ function IndexPopup() {
   return (
     <div className="flex flex-col items-center justify-start h-auto w-96 shadow-lg border border-gray-700">
       <TitleCard title={"Wikidata Web Navigation"} />
-      <div className="mt-4 w-full">
-        <CurrentUrl pageURL={currentURL} />
-      </div>
       <div className="w-full">
         <OfficialWebsiteDisplay pageURL={currentURL} />
       </div>
