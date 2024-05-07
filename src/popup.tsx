@@ -23,7 +23,7 @@ function IndexPopup() {
   }, [])
 
   return (
-    <div className="flex flex-col items-center justify-start h-auto w-96 shadow-lg border border-gray-700">
+    <div className="flex flex-col items-center justify-start h-auto w-[600px]">
       <TitleCard title={"Wikidata Web Navigation"} />
       <div className="w-full">
         <OfficialWebsiteDisplay pageURL={currentURL} />
@@ -31,7 +31,7 @@ function IndexPopup() {
       <div className="w-full">
         <EntityDisplay pageURL={currentURL} />
       </div>
-      <div className="w-full">
+      <div className="inline-block w-full">
         <InfoCard iri={data[0]?.iri} />
       </div>
     </div>
