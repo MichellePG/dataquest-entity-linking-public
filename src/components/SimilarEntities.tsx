@@ -1,24 +1,55 @@
 import wikidataIcon from "data-base64:assets/wikidata-logo.png"
 import React, { useEffect, useState } from "react"
 
+import LoadingSpinner from "./LoadingSpinner"
+
 function SimilarEntities({ iri }: { iri: string }) {
   const [similarEntities, setSimilarEntities] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
 
   const url = new URL(iri)
   const pathNames = url.pathname.split("/")
   const entity = pathNames.pop()
 
   const fetchSimilarEntities = async () => {
-    const response = await fetch(
-      `https://wembedder.toolforge.org/api/most-similar/${entity}`
-    )
-    const data = await response.json()
-    setSimilarEntities(data.most_similar)
+    setLoading(true)
+    setError(null)
+    try {
+      const response = await fetch(
+        `https://wembedder.toolforge.org/api/most-similar/${entity}`
+      )
+      if (!response.ok) {
+        throw new Error(`No similar entities found for ${entity}`)
+      }
+      const data = await response.json()
+      setSimilarEntities(data.most_similar)
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => {
     fetchSimilarEntities()
   }, [iri])
+
+  if (error) {
+    return (
+      <div className="text-lg flex justify-center items-center h-32">
+        {error}
+      </div>
+    )
+  }
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-32">
+        <LoadingSpinner />
+      </div>
+    )
+  }
 
   return (
     <div className="w-full p-6 bg-gray-100 rounded-lg shadow-lg">
@@ -26,7 +57,6 @@ function SimilarEntities({ iri }: { iri: string }) {
       <div className="grid grid-cols-2 gap-4">
         {similarEntities.map((entity, index) => (
           <div key={index} className="flex flex-col items-start">
-            {/* Flex container for logo and text */}
             <a
               href={`https://www.wikidata.org/wiki/${entity.item}`}
               className="flex items-center text-lg font-semibold hover:text-blue-500 transition-colors"
