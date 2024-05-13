@@ -2,11 +2,12 @@ import { useEffect, useState } from "react"
 
 type WikidataPropery = {
   property: string
-  value: string
+  value: string[]
 }
 
 const PropertyDisplay = ({ iri }: { iri: string }) => {
   const [data, setData] = useState<WikidataPropery[]>([])
+  const [collapsed, setCollapsed] = useState<{ [key: string]: boolean }>({})
 
   useEffect(() => {
     const generateItemQuery = (iri: string) => `
@@ -51,24 +52,40 @@ const PropertyDisplay = ({ iri }: { iri: string }) => {
     )
 
     setData(groupedProperties)
+
+    // initally set all properties to be collapsed
+
+    setCollapsed(
+      groupedProperties.reduce((acc, curr) => {
+        acc[curr.property] = true
+        return acc
+      }, {})
+    )
+  }
+
+  const toggleCollapse = (property: string) => {
+    setCollapsed((prev) => ({
+      ...prev,
+      [property]: !prev[property]
+    }))
   }
 
   return (
     <div className="w-full p-6 bg-gray-100 rounded-lg shadow-lg">
-      <p className="text-xl font-semibold mb-4">Properties</p>
       <div className="grid grid-cols-2 gap-4">
         {data.map((property, index) => (
           <div key={index} className="flex flex-col">
-            <span className="font-bold">{property.property}:</span>
-            {Array.isArray(property.value) ? (
+            <button
+              className="font-bold text-left hover:text-blue-500 transition-colors"
+              onClick={() => toggleCollapse(property.property)}>
+              {property.property}:
+            </button>
+            {!collapsed[property.property] &&
               property.value.map((val, idx) => (
                 <span key={idx} className="text-gray-600 ml-2">
                   {val}
                 </span>
-              ))
-            ) : (
-              <span className="text-gray-600 ml-2">{property.value}</span>
-            )}
+              ))}
           </div>
         ))}
       </div>
