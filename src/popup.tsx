@@ -3,6 +3,8 @@ import { useEffect, useState } from "react"
 import EntityDisplay from "~components/EntityDisplay"
 import InfoCard from "~components/InfoCard"
 import OfficialWebsiteDisplay from "~components/OfficialWebsiteDisplay"
+import Tab from "~components/Tab"
+import Tabs from "~components/Tabs"
 import TitleCard from "~components/TitleCard"
 
 import "~style.css"
@@ -29,10 +31,14 @@ function IndexPopup() {
         <OfficialWebsiteDisplay pageURL={currentURL} />
       </div>
       <div className="w-full">
-        <EntityDisplay pageURL={currentURL} />
-      </div>
-      <div className="inline-block w-full">
-        <InfoCard iri={data[0]?.iri} />
+        <Tabs>
+          <Tab label="Entity">
+            <EntityDisplay pageURL={currentURL} />
+          </Tab>
+          <Tab label="Info">
+            <InfoCard iri={data[0]?.iri} />
+          </Tab>
+        </Tabs>
       </div>
     </div>
   )

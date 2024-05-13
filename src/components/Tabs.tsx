@@ -1,0 +1,33 @@
+import { useState } from "react"
+
+import { type TabsProps } from "~types/types"
+
+const Tabs = ({ children }: TabsProps) => {
+  const [activeTab, setActiveTab] = useState(children[0].props.label)
+
+  const handleClick = (label: string) => setActiveTab(label)
+
+  return (
+    <div className="w-full">
+      <div className="flex items-center justify-center space-x-4">
+        {children.map((child) => (
+          <button
+            key={child.props.label}
+            onClick={() => handleClick(child.props.label)}
+            className={`${
+              activeTab === child.props.label
+                ? "bg-blue-500 text-white"
+                : "bg-gray-200 text-gray-800"
+            } px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500`}>
+            {child.props.label}
+          </button>
+        ))}
+      </div>
+      <div className="w-full">
+        {children.find((child) => child.props.label === activeTab)}
+      </div>
+    </div>
+  )
+}
+
+export default Tabs
