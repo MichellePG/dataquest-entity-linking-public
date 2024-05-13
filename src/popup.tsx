@@ -10,6 +10,7 @@ import TitleCard from "~components/TitleCard"
 import "~style.css"
 
 import PropertyDisplay from "~components/PropertyDisplay"
+import SimilarEntities from "~components/SimilarEntities"
 import useWikidataStore from "~stores/useWikidataStore"
 
 function IndexPopup() {
@@ -41,6 +42,9 @@ function IndexPopup() {
               <InfoCard iri={data[0]?.iri} />
               <PropertyDisplay iri={data[0]?.iri} />
             </div>
+          </Tab>
+          <Tab label="Similar">
+            <SimilarEntities iri={data[0]?.iri} />
           </Tab>
         </Tabs>
       </div>
