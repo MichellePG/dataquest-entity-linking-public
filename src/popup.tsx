@@ -9,6 +9,7 @@ import TitleCard from "~components/TitleCard"
 
 import "~style.css"
 
+import PropertyDisplay from "~components/PropertyDisplay"
 import useWikidataStore from "~stores/useWikidataStore"
 
 function IndexPopup() {
@@ -36,7 +37,10 @@ function IndexPopup() {
             <EntityDisplay pageURL={currentURL} />
           </Tab>
           <Tab label="Info">
-            <InfoCard iri={data[0]?.iri} />
+            <div className="w-full">
+              <InfoCard iri={data[0]?.iri} />
+              <PropertyDisplay iri={data[0]?.iri} />
+            </div>
           </Tab>
         </Tabs>
       </div>
