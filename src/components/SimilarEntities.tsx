@@ -8,7 +8,13 @@ function SimilarEntities({ iri }: { iri: string }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
-  const url = new URL(iri)
+  let url: URL
+  try {
+    url = new URL(iri)
+  } catch (error) {
+    return null
+  }
+
   const pathNames = url.pathname.split("/")
   const entity = pathNames.pop()
 
