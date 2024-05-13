@@ -94,7 +94,7 @@ const EntityDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
   }
 
   return (
-    <div className="max-w-xl mx-auto my-10 p-5 border rounded-lg shadow">
+    <div className="max-w-xl mx-auto p-5 border rounded-lg shadow mb-2">
       {loading ? (
         <LoadingSpinner />
       ) : error ? (
