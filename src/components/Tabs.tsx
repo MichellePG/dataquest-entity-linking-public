@@ -9,7 +9,7 @@ const Tabs = ({ children }: TabsProps) => {
 
   return (
     <div className="w-full">
-      <div className="flex items-center justify-center space-x-4">
+      <div className="flex items-center justify-center space-x-4 mt-2 mb-2">
         {children.map((child) => (
           <button
             key={child.props.label}
