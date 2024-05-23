@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from "react"
 
+import { Storage } from "@plasmohq/storage"
+
+import useWikidataStore from "~stores/useWikidataStore"
+
 import LoadingSpinner from "./LoadingSpinner"
 
 type WikidataItem = {
@@ -8,9 +12,12 @@ type WikidataItem = {
 }
 
 const OfficialWebsiteDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
-  const [data, setData] = useState<WikidataItem[]>([])
+  // const [data, setData] = useState<WikidataItem[]>([])
+  const { data, setData } = useWikidataStore()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+
+  const storage = new Storage({ area: "local" })
 
   useEffect(() => {
     // Function to generate the default SPARQL query with the given URL
@@ -52,7 +59,15 @@ LIMIT 100
         })
       )
 
-      setData(extractedData)
+      // Store the data in the local storage, only if the data is not empty
+      if (extractedData.length > 0) {
+        setData(extractedData)
+        storage.set("wikidata-iri", extractedData)
+        // send message to background script to change the icon
+        chrome.runtime.sendMessage({ action: "changeIcon" })
+      } else {
+        setData([])
+      }
     } catch (e) {
       setError(`Failed to fetch data: ${e.message}`)
     } finally {

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react"
 
 import EntityDisplay from "~components/EntityDisplay"
 import InfoCard from "~components/InfoCard"
-import OfficialWebsiteDisplay from "~components/OfficialWebsiteDisplay"
 import Tab from "~components/Tab"
 import Tabs from "~components/Tabs"
 import TitleCard from "~components/TitleCard"
@@ -30,12 +29,11 @@ function IndexPopup() {
     <div className="flex flex-col items-center justify-start h-auto w-[600px]">
       <TitleCard title={"Wikidata Web Navigation"} />
       <div className="w-full">
-        <OfficialWebsiteDisplay pageURL={currentURL} />
-      </div>
-      <div className="w-full">
         <Tabs>
           <Tab label="Entity">
-            <EntityDisplay pageURL={currentURL} />
+            <div>
+              <EntityDisplay pageURL={currentURL} />
+            </div>
           </Tab>
           <Tab label="Info">
             <div className="w-full">
