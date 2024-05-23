@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react"
 
 import LoadingSpinner from "./LoadingSpinner"
 
-function SimilarEntities({ iri }: { iri: string }) {
+function SimilarEntities({ iri }) {
   const [similarEntities, setSimilarEntities] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -29,11 +29,27 @@ function SimilarEntities({ iri }: { iri: string }) {
         throw new Error(`No similar entities found for ${entity}`)
       }
       const data = await response.json()
-      setSimilarEntities(data.most_similar)
+      await fetchEntityNames(data.most_similar.map((e) => e.item))
     } catch (error) {
       setError(error.message)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchEntityNames = async (entityIds) => {
+    const ids = entityIds.join("|")
+    const url = `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ids}&format=json&props=labels&languages=en`
+    try {
+      const response = await fetch(url)
+      const data = await response.json()
+      const entitiesWithNames = entityIds.map((id) => ({
+        item: id,
+        label: data.entities[id].labels.en.value
+      }))
+      setSimilarEntities(entitiesWithNames)
+    } catch (error) {
+      setError("Failed to fetch entity names.")
     }
   }
 
@@ -73,7 +89,7 @@ function SimilarEntities({ iri }: { iri: string }) {
                 alt="Wikidata logo"
                 className="w-4 h-4 mr-2"
               />
-              {entity.item}
+              {entity.label}
             </a>
           </div>
         ))}
