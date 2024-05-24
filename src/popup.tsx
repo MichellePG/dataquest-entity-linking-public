@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 
 import EntityDisplay from "~components/EntityDisplay"
 import InfoCard from "~components/InfoCard"
+import OfficialWebsiteDisplay from "~components/OfficialWebsiteDisplay"
 import Tab from "~components/Tab"
 import Tabs from "~components/Tabs"
 import TitleCard from "~components/TitleCard"
@@ -14,7 +15,16 @@ import useWikidataStore from "~stores/useWikidataStore"
 
 function IndexPopup() {
   const [currentURL, setCurrentURL] = useState("")
-  const { data } = useWikidataStore()
+  const { entityData, officialWebsiteData } = useWikidataStore()
+  let data
+
+  if (entityData.length > 0) {
+    data = entityData
+  } else if (officialWebsiteData.length > 0) {
+    data = officialWebsiteData
+  } else {
+    data = []
+  }
 
   useEffect(() => {
     const getCurrentTabURL = () => {
@@ -31,9 +41,8 @@ function IndexPopup() {
       <div className="w-full">
         <Tabs>
           <Tab label="Entity">
-            <div>
-              <EntityDisplay pageURL={currentURL} />
-            </div>
+            <EntityDisplay pageURL={currentURL} />
+            <OfficialWebsiteDisplay pageURL={currentURL} />
           </Tab>
           <Tab label="Info">
             <div className="w-full">

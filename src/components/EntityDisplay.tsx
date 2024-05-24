@@ -9,7 +9,7 @@ import { preprocessUrl } from "~utils/url"
 import LoadingSpinner from "./LoadingSpinner"
 
 const EntityDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
-  const { data, setData } = useWikidataStore()
+  const { entityData, setEntityData } = useWikidataStore()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
 
@@ -81,12 +81,12 @@ const EntityDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
 
       // Store the data in the local storage, only if the data is not empty
       if (extractedData.length > 0) {
-        setData(extractedData)
+        setEntityData(extractedData)
         storage.set("wikidata-iri", extractedData)
         // send message to background script to change the icon
         chrome.runtime.sendMessage({ action: "changeIcon" })
       } else {
-        setData([])
+        setEntityData([])
       }
     } catch (e) {
       setError(`Failed to fetch data: ${e.message}`)
@@ -101,9 +101,9 @@ const EntityDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
         <LoadingSpinner />
       ) : error ? (
         <p className="text-center text-red-500">{error}</p>
-      ) : data && data.length > 0 ? (
+      ) : entityData && entityData.length > 0 ? (
         <div className="space-y-4">
-          {data.map((item, index) => (
+          {entityData.map((item, index) => (
             <div key={index} className="bg-gray-100 p-4 rounded-md shadow">
               <p className="font-bold text-lg">{item.iriLabel}</p>
               <a
