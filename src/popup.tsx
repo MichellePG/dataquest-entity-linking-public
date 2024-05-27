@@ -9,6 +9,7 @@ import TitleCard from "~components/TitleCard"
 
 import "~style.css"
 
+import ExternalLinks from "~components/ExternalLinks"
 import PropertyDisplay from "~components/PropertyDisplay"
 import SimilarEntities from "~components/SimilarEntities"
 import WikiSiteLinks from "~components/WikiSiteLinks"
@@ -53,6 +54,7 @@ function IndexPopup() {
           </Tab>
           <Tab label="Navigation">
             <WikiSiteLinks iri={data[0]?.iri} />
+            <ExternalLinks iri={data[0]?.iri} />
           </Tab>
           <Tab label="Similar">
             <SimilarEntities iri={data[0]?.iri} />
