@@ -12,6 +12,7 @@ import "~style.css"
 import ExternalLinks from "~components/ExternalLinks"
 import PropertyDisplay from "~components/PropertyDisplay"
 import SimilarEntities from "~components/SimilarEntities"
+import Welcome from "~components/Welcome"
 import WikiSiteLinks from "~components/WikiSiteLinks"
 import useWikidataStore from "~stores/useWikidataStore"
 import type { WikidataItem } from "~types/types"
@@ -42,8 +43,8 @@ function IndexPopup() {
     <div className="flex flex-col items-center justify-start h-auto w-[600px]">
       <TitleCard title={"Wikidata Web Navigation"} />
       {currentURL === "No active tab" ? (
-        <div className="text-lg text-center text-red-500 mt-4">
-          Please open a tab to see the information.
+        <div className="w-full py-4">
+          <Welcome />
         </div>
       ) : (
         <div className="w-full">
