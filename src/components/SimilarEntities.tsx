@@ -2,13 +2,14 @@ import wikidataIcon from "data-base64:assets/wikidata-logo.png"
 import React, { useEffect, useState } from "react"
 
 import LoadingSpinner from "./LoadingSpinner"
+import SimilarEntitiesHover from "./SimilarEntitiesHover"
 
 function SimilarEntities({ iri }) {
   const [similarEntities, setSimilarEntities] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
 
-  let url: URL
+  let url
   try {
     url = new URL(iri)
   } catch (error) {
@@ -78,7 +79,7 @@ function SimilarEntities({ iri }) {
       <p className="text-xl font-semibold mb-4">Similar Entities</p>
       <div className="grid grid-cols-2 gap-4">
         {similarEntities.map((entity, index) => (
-          <div key={index} className="flex flex-col items-start">
+          <div key={index} className="relative group">
             <a
               href={`https://www.wikidata.org/wiki/${entity.item}`}
               className="flex items-center text-lg font-semibold hover:text-blue-500 transition-colors"
@@ -91,6 +92,11 @@ function SimilarEntities({ iri }) {
               />
               {entity.label}
             </a>
+            <div className="absolute hidden group-hover:block bg-white p-4 shadow-lg rounded-lg mt-2 z-10">
+              <SimilarEntitiesHover
+                entity={`http://www.wikidata.org/entity/${entity.item}`}
+              />
+            </div>
           </div>
         ))}
       </div>
