@@ -2,35 +2,48 @@ import { useEffect, useState } from "react"
 
 import { extractQID } from "~utils/url"
 
+import ExternalLinkItem from "./ExternalLinkItem"
 import LoadingSpinner from "./LoadingSpinner"
 
-type ExternalLinks = {
+type ExternalLink = {
   property: string
   valueuri: string
   url: string
+  iconurl?: string
 }
 
 const ExternalLinks = ({ iri }: { iri: string }) => {
   const qid = extractQID(iri)
-
-  const [data, setData] = useState<ExternalLinks[]>([])
+  const [rawData, setRawData] = useState<ExternalLink[]>([]) // To store unsorted data
+  const [data, setData] = useState<ExternalLink[]>([]) // To store sorted data
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
+  const [favorites, setFavorites] = useState<string[]>([])
+
+  useEffect(() => {
+    const savedFavorites = localStorage.getItem("favorites")
+    if (savedFavorites) {
+      setFavorites(JSON.parse(savedFavorites))
+    }
+  }, [])
 
   const generateExternalLinksQuery = (qid: string) => `
-        SELECT DISTINCT ?property ?valueuri ?url WHERE {
-            wd:${qid} ?propertyUri ?valueuri.
-            ?genProp wikibase:directClaim ?propertyUri.
-            ?genProp rdfs:label ?property.
-            FILTER(substr(str(?propertyUri),1,36)="http://www.wikidata.org/prop/direct/")
-            FILTER(LANG(?property) = "en")
-            FILTER(substr(str(?valueuri),1,31)!="http://www.wikidata.org/entity/")
-            ?genProp wdt:P1630 ?fmt_URL .
-            BIND (REPLACE( STR(?fmt_URL), "\\\\$1", ?valueuri ) AS ?url)
-            FILTER(BOUND(?url))
+    SELECT DISTINCT ?property ?valueuri ?url ?iconurl WHERE {
+        wd:${qid} ?propertyUri ?valueuri.
+        ?genProp wikibase:directClaim ?propertyUri.
+        ?genProp rdfs:label ?property.
+        FILTER(substr(str(?propertyUri),1,36)="http://www.wikidata.org/prop/direct/")
+        FILTER(LANG(?property) = "en")
+        FILTER(substr(str(?valueuri),1,31)!="http://www.wikidata.org/entity/")
+        ?genProp wdt:P1630 ?fmt_URL .
+        BIND (REPLACE( STR(?fmt_URL), "\\\\$1", ?valueuri ) AS ?url)
+        FILTER(BOUND(?url))
+        OPTIONAL {
+          ?genProp wdt:P2910 ?iconurl
         }
-      ORDER BY ASC(?property)
-    `
+    }
+    ORDER BY ASC(?property)
+  `
 
   const fetchExternalLinks = async () => {
     setLoading(true)
@@ -43,14 +56,15 @@ const ExternalLinks = ({ iri }: { iri: string }) => {
         headers: { Accept: "application/sparql-results+json" }
       })
       const jsonData = await response.json()
-      const extractedData: ExternalLinks[] = jsonData.results.bindings.map(
+      const extractedData: ExternalLink[] = jsonData.results.bindings.map(
         (item) => ({
           property: item?.property?.value || "",
           valueuri: item?.valueuri?.value || "",
-          url: item?.url?.value || ""
+          url: item?.url?.value || "",
+          iconurl: item?.iconurl?.value || ""
         })
       )
-      setData(extractedData)
+      setRawData(extractedData)
     } catch (error) {
       setError("Failed to fetch external links.")
     } finally {
@@ -58,9 +72,27 @@ const ExternalLinks = ({ iri }: { iri: string }) => {
     }
   }
 
+  // Separate effect for sorting data
+  useEffect(() => {
+    const sortedData = [...rawData].sort((a, b) => {
+      const isAFavorite = favorites.includes(a.property) ? 1 : 0
+      const isBFavorite = favorites.includes(b.property) ? 1 : 0
+      return isBFavorite - isAFavorite
+    })
+    setData(sortedData)
+  }, [rawData, favorites]) // Only rerun sorting when rawData or favorites change
+
   useEffect(() => {
     fetchExternalLinks()
-  }, [iri])
+  }, [iri]) // Only refetch data when IRI changes
+
+  const toggleFavorite = (property: string) => {
+    const updatedFavorites = favorites.includes(property)
+      ? favorites.filter((fav) => fav !== property)
+      : [...favorites, property]
+    setFavorites(updatedFavorites)
+    localStorage.setItem("favorites", JSON.stringify(updatedFavorites))
+  }
 
   if (loading) {
     return (
@@ -83,18 +115,12 @@ const ExternalLinks = ({ iri }: { iri: string }) => {
       <div className="text-lg font-bold text-center mb-4">External Links</div>
       <div className="space-y-2">
         {data.map((item, index) => (
-          <div
+          <ExternalLinkItem
             key={index}
-            className="flex flex-row justify-between items-center border-b pb-2">
-            <div className="text-lg font-semibold">{item.property}</div>
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noreferrer"
-              className="text-blue-500 hover:text-blue-700 underline">
-              {item.valueuri}
-            </a>
-          </div>
+            item={item}
+            isFavorite={favorites.includes(item.property)}
+            toggleFavorite={toggleFavorite}
+          />
         ))}
       </div>
     </div>
