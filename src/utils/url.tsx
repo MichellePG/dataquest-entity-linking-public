@@ -1,4 +1,12 @@
 export function preprocessUrl(url: string) {
+  // Remove any query parameters
+
+  const queryIndex = url.indexOf("?")
+
+  if (queryIndex > -1) {
+    url = url.slice(0, queryIndex)
+  }
+
   // remove protocol
 
   let processedURL = url.replace(/^https?:\/\//, "")
