@@ -110,15 +110,39 @@ const ExternalLinks = ({ iri }: { iri: string }) => {
     )
   }
 
+  const favoriteItems = data.filter((item) => favorites.includes(item.property))
+  const nonFavoriteItems = data.filter(
+    (item) => !favorites.includes(item.property)
+  )
+
   return (
-    <div className="w-full px-4 py-2">
-      <div className="text-lg font-bold text-center mb-4">External Links</div>
-      <div className="space-y-2">
-        {data.map((item, index) => (
+    <div className="w-full p-4 bg-gray-50">
+      <div className="text-xl font-bold text-center mb-8 text-gray-700">
+        External Links
+      </div>
+      {favoriteItems.length > 0 && (
+        <div className="mb-8 p-4 bg-white shadow rounded-lg">
+          <div className="text-lg font-semibold mb-4 text-gray-700 text-center">
+            Quick Links
+          </div>
+          <div className="grid grid-cols-1 gap-4">
+            {favoriteItems.map((item, index) => (
+              <ExternalLinkItem
+                key={`fav-${index}`}
+                item={item}
+                isFavorite={true}
+                toggleFavorite={toggleFavorite}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="space-y-4">
+        {nonFavoriteItems.map((item, index) => (
           <ExternalLinkItem
             key={index}
             item={item}
-            isFavorite={favorites.includes(item.property)}
+            isFavorite={false}
             toggleFavorite={toggleFavorite}
           />
         ))}

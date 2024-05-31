@@ -81,7 +81,7 @@ const EntityDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
         setEntityData(extractedData)
         storage.set("wikidata-iri", extractedData)
         // send message to background script to change the icon
-        chrome.runtime.sendMessage({ action: "changeIcon" })
+        // chrome.runtime.sendMessage({ action: "changeIcon" })
       } else {
         setEntityData([])
       }
