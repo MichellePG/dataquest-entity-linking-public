@@ -20,7 +20,7 @@ const EntityDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
       PREFIX wd: <http://www.wikidata.org/entity/>
       PREFIX wdt: <http://www.wikidata.org/prop/direct/>
       PREFIX wikibase: <http://wikiba.se/ontology#>
-      SELECT DISTINCT ?iriLabel ?iri WHERE {
+      SELECT DISTINCT ?iriLabel ?iri ?prop WHERE {
       hint:Query hint:optimizer "None".
       VALUES ( ?test_url ) { ('${url}') }
       {?prop p:P1630/ps:P1630 ?formatter_url0 .}  UNION  {?prop p:P3303/ps:P3303 ?formatter_url0 .}
@@ -72,7 +72,8 @@ const EntityDisplay: React.FC<{ pageURL: string }> = ({ pageURL }) => {
       const extractedData: WikidataItem[] = jsonData.results.bindings.map(
         (item) => ({
           iri: item.iri.value,
-          iriLabel: item.iriLabel.value
+          iriLabel: item.iriLabel.value,
+          property: item.prop.value
         })
       )
 

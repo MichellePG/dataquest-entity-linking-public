@@ -3,6 +3,7 @@ import React, { type ReactNode } from "react"
 export interface WikidataItem {
   iri: string
   iriLabel: string
+  property?: string
 }
 
 export interface TabProps {

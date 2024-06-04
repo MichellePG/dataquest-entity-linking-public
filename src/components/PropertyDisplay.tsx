@@ -1,17 +1,52 @@
 import { useEffect, useState } from "react"
 
-type WikidataPropery = {
-  property: string
-  value: string[]
+import { extractQID } from "~utils/url"
+
+interface PropertyDisplayProps {
+  iri: string
+  property?: string
 }
 
-const PropertyDisplay = ({ iri }: { iri: string }) => {
-  const [data, setData] = useState<WikidataPropery[]>([])
+interface ValueObject {
+  value: string
+  url?: string
+}
+
+interface PropertyObject {
+  property: string
+  value: ValueObject[]
+}
+
+const PropertyDisplay = ({ iri, property }: PropertyDisplayProps) => {
+  const [data, setData] = useState<PropertyObject[]>([])
   const [collapsed, setCollapsed] = useState<{ [key: string]: boolean }>({})
 
-  useEffect(() => {
-    const generateItemQuery = (iri: string) => `
-    SELECT DISTINCT ?property ?value WHERE {
+  const cleanedProperty = extractQID(property)
+  const qid = extractQID(iri)
+
+  const generateItemQuery = (iri: string, property?: string) => {
+    // if a property is passed, then we want to filter by that property
+
+    if (property) {
+      return `
+      SELECT DISTINCT ?property ?value (REPLACE(?imdbURL, "\\\\$1", ?imdbID) AS ?clickableURL) WHERE {
+        wd:${qid} ?propertyUri ?castMemberUri.
+        ?castMemberUri rdfs:label ?value.
+        OPTIONAL {
+            ?castMemberUri wdt:${cleanedProperty} ?imdbID.
+            wd:${cleanedProperty} wdt:P1630 ?imdbURL.
+        }
+        ?genProp wikibase:directClaim ?propertyUri;
+                 rdfs:label ?property.
+        FILTER((SUBSTR(STR(?propertyUri), 1, 36)) = "http://www.wikidata.org/prop/direct/")
+        FILTER((LANG(?property)) = "en")
+        FILTER((LANG(?value)) = "en")
+    }
+    ORDER BY ?property
+      `
+    } else {
+      return `
+      SELECT DISTINCT ?property ?value WHERE {
         <${iri}> ?propertyUri ?valueUri.
         ?valueUri rdfs:label ?value.
         ?genProp wikibase:directClaim ?propertyUri;
@@ -22,7 +57,11 @@ const PropertyDisplay = ({ iri }: { iri: string }) => {
       }
       ORDER BY (?property)
     `
-    const query = generateItemQuery(iri)
+    }
+  }
+
+  useEffect(() => {
+    const query = generateItemQuery(iri, property)
     fetchWikidata(query)
   }, [iri])
 
@@ -37,10 +76,11 @@ const PropertyDisplay = ({ iri }: { iri: string }) => {
     data.results.bindings.forEach((item) => {
       const propName = item?.property?.value || ""
       const propValue = item?.value?.value || ""
+      const propURL = item?.clickableURL?.value || ""
       if (!propertiesMap.has(propName)) {
         propertiesMap.set(propName, [])
       }
-      propertiesMap.get(propName).push(propValue)
+      propertiesMap.get(propName).push({ value: propValue, url: propURL })
     })
 
     const groupedProperties = Array.from(
@@ -81,11 +121,23 @@ const PropertyDisplay = ({ iri }: { iri: string }) => {
               {property.property}:
             </button>
             {!collapsed[property.property] &&
-              property.value.map((val, idx) => (
-                <span key={idx} className="text-gray-600 ml-2">
-                  {val}
-                </span>
-              ))}
+              property.value.map(
+                (val: { value: string; url?: string }, idx) => (
+                  <span key={idx} className="text-gray-600 ml-2">
+                    {val.url ? (
+                      <a
+                        href={val.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="hover:text-blue-500 transition-colors">
+                        {val.value}
+                      </a>
+                    ) : (
+                      val.value
+                    )}
+                  </span>
+                )
+              )}
           </div>
         ))}
       </div>
