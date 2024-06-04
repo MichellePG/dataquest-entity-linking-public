@@ -55,7 +55,6 @@ function IndexPopup() {
             </Tab>
             <Tab label="Info">
               <div className="w-full">
-                <span>{data[0]?.property}</span>
                 <InfoCard iri={data[0]?.iri} />
                 <PropertyDisplay
                   iri={data[0]?.iri}
