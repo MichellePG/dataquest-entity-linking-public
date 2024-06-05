@@ -117,27 +117,34 @@ const PropertyDisplay = ({ iri, property }: PropertyDisplayProps) => {
           <div key={index} className="flex flex-col">
             <button
               className="font-bold text-left hover:text-blue-500 transition-colors"
-              onClick={() => toggleCollapse(property.property)}>
+              onClick={() => toggleCollapse(property.property)}
+              aria-expanded={!collapsed[property.property]}>
+              <span
+                className={`inline-block mr-2 transform transition-transform ${
+                  collapsed[property.property] ? "rotate-0" : "rotate-90"
+                }`}>
+                ►
+              </span>
               {property.property}:
             </button>
             {!collapsed[property.property] &&
-              property.value.map(
-                (val: { value: string; url?: string }, idx) => (
-                  <span key={idx} className="text-gray-600 ml-2">
-                    {val.url ? (
-                      <a
-                        href={val.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="hover:text-blue-500 transition-colors">
-                        {val.value}
-                      </a>
-                    ) : (
-                      val.value
-                    )}
-                  </span>
-                )
-              )}
+              property.value.map((val, idx) => (
+                <span
+                  key={idx}
+                  className="ml-4 mt-1 text-sm text-gray-800 block pl-4 border-l-2 border-gray-300">
+                  {val.url ? (
+                    <a
+                      href={val.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-blue-600 hover:underline hover:text-blue-700 transition-colors">
+                      {val.value}
+                    </a>
+                  ) : (
+                    val.value
+                  )}
+                </span>
+              ))}
           </div>
         ))}
       </div>
