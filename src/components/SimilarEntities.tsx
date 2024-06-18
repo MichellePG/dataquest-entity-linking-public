@@ -1,5 +1,7 @@
-import wikidataIcon from "data-base64:assets/wikidata-logo.png"
 import React, { useEffect, useState } from "react"
+
+import useWikidataStore from "~stores/useWikidataStore"
+import { extractQID } from "~utils/url"
 
 import LoadingSpinner from "./LoadingSpinner"
 import SimilarEntitiesHover from "./SimilarEntitiesHover"
@@ -8,6 +10,8 @@ function SimilarEntities({ iri }) {
   const [similarEntities, setSimilarEntities] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+
+  const { entityData } = useWikidataStore()
 
   let url
   try {
@@ -44,13 +48,44 @@ function SimilarEntities({ iri }) {
     try {
       const response = await fetch(url)
       const data = await response.json()
-      const entitiesWithNames = entityIds.map((id) => ({
-        item: id,
-        label: data.entities[id].labels.en.value
-      }))
+      const entitiesWithNames = await Promise.all(
+        entityIds.map(async (entity) => {
+          const label = data.entities[entity].labels.en.value
+          return {
+            item: entity,
+            label: label,
+            url: await fetchFormatterURL(entity)
+          }
+        })
+      )
       setSimilarEntities(entitiesWithNames)
     } catch (error) {
       setError("Failed to fetch entity names.")
+    }
+  }
+
+  const fetchFormatterURL = async (entityID) => {
+    const property = extractQID(entityData[0]?.property)
+
+    const query = `
+      SELECT ?clickableURL WHERE {
+      wd:${entityID} wdt:${property} ?imdbID.                  
+      wd:${property} wdt:P1630 ?formatterURL.  
+      BIND(REPLACE(?formatterURL, "\\\\$1", ?imdbID) AS ?clickableURL)
+      }
+    `
+    const encodedQuery = encodeURIComponent(query)
+    const endpoint = `https://query.wikidata.org/sparql?query=${encodedQuery}&format=json`
+    try {
+      const response = await fetch(endpoint)
+      if (!response.ok) {
+        throw new Error("Network response was not ok")
+      }
+      const data = await response.json()
+      return data.results.bindings[0].clickableURL.value
+    } catch (error) {
+      // fallback to wikidata
+      return `https://www.wikidata.org/wiki/${entityID}`
     }
   }
 
@@ -81,15 +116,10 @@ function SimilarEntities({ iri }) {
         {similarEntities.map((entity, index) => (
           <div key={index} className="relative group">
             <a
-              href={`https://www.wikidata.org/wiki/${entity.item}`}
+              href={entity.url}
               className="flex items-center text-lg font-semibold hover:text-blue-500 transition-colors"
               target="_blank"
               rel="noopener noreferrer">
-              <img
-                src={wikidataIcon}
-                alt="Wikidata logo"
-                className="w-4 h-4 mr-2"
-              />
               {entity.label}
             </a>
             <div className="absolute hidden group-hover:block bg-white p-4 shadow-lg rounded-lg mt-2 z-10">
