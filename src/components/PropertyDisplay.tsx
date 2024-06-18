@@ -15,6 +15,7 @@ interface ValueObject {
 interface PropertyObject {
   property: string
   value: ValueObject[]
+  hasClickableURL?: boolean
 }
 
 const PropertyDisplay = ({ iri, property }: PropertyDisplayProps) => {
@@ -78,16 +79,25 @@ const PropertyDisplay = ({ iri, property }: PropertyDisplayProps) => {
       const propValue = item?.value?.value || ""
       const propURL = item?.clickableURL?.value || ""
       if (!propertiesMap.has(propName)) {
-        propertiesMap.set(propName, [])
+        propertiesMap.set(propName, {
+          values: [],
+          hasClickableURL: false
+        })
       }
-      propertiesMap.get(propName).push({ value: propValue, url: propURL })
+      propertiesMap
+        .get(propName)
+        .values.push({ value: propValue, url: propURL })
+      if (propURL) {
+        propertiesMap.get(propName).hasClickableURL = true
+      }
     })
 
     const groupedProperties = Array.from(
       propertiesMap,
-      ([property, value]) => ({
+      ([property, { values, hasClickableURL }]) => ({
         property,
-        value
+        value: values,
+        hasClickableURL
       })
     )
 
@@ -125,7 +135,10 @@ const PropertyDisplay = ({ iri, property }: PropertyDisplayProps) => {
                 }`}>
                 ►
               </span>
-              {property.property}:
+              {property.hasClickableURL && (
+                <span className="inline-block text-blue-500 mr-2">🔗</span>
+              )}
+              {property.property}
             </button>
             {!collapsed[property.property] &&
               property.value.map((val, idx) => (
