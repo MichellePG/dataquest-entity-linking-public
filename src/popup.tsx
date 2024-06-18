@@ -46,7 +46,7 @@ function IndexPopup() {
   return (
     <QueryClientProvider client={queryClient}>
       <div className="flex flex-col items-center justify-start h-auto w-[600px]">
-        <TitleCard title={"Wikidata Web Navigation"} />
+        <TitleCard title={"DataQuest"} />
         {currentURL === "No active tab" ? (
           <div className="w-full py-4">
             <Welcome />

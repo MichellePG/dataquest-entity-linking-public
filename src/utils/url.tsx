@@ -1,4 +1,10 @@
 export function preprocessUrl(url: string) {
+  // special case for bbc.com, should be treated as bbc.co.uk
+
+  if (url.includes("bbc.com")) {
+    url = url.replace("bbc.com", "bbc.co.uk")
+  }
+
   // Remove any query parameters
 
   const queryIndex = url.indexOf("?")
