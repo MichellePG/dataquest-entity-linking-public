@@ -1,3 +1,4 @@
+import { IconExternalLink } from "@tabler/icons-react"
 import { useEffect, useState } from "react"
 
 type EntityDescription = {
@@ -50,6 +51,14 @@ const InfoCard = ({ iri }: { iri: string }) => {
         <div className="w-1/2 space-y-1">
           <p className="text-xl font-semibold">{data?.item}</p>
           <p className="text-lg text-gray-600">{data?.itemLabel}</p>
+          <a
+            href={iri}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center space-x-2 text-blue-500">
+            <span>{iri.split("/").pop()}</span>
+            <IconExternalLink size={16} />
+          </a>
         </div>
         {data?.image && (
           <div className="w-1/2 flex justify-end items-center">

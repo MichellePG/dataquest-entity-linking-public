@@ -8,6 +8,9 @@ dependencies:
   '@plasmohq/storage':
     specifier: ^1.9.3
     version: 1.9.3(react@18.2.0)
+  '@tabler/icons-react':
+    specifier: ^3.7.0
+    version: 3.7.0(react@18.2.0)
   '@tanstack/react-query':
     specifier: ^5.40.1
     version: 5.40.1(react@18.2.0)
@@ -2694,6 +2697,19 @@ packages:
     engines: {node: '>=14.16'}
     dependencies:
       defer-to-connect: 2.0.1
+    dev: false
+
+  /@tabler/icons-react@3.7.0(react@18.2.0):
+    resolution: {integrity: sha512-8AU4oO9pgLhHLOSGAJIsRhsTy7w8D7uKBlR0DIFxaILFA1fe2rC4wrNGYUtIFei82y41OuXz9vMk0Oe+IWT3SA==}
+    peerDependencies:
+      react: '>= 16'
+    dependencies:
+      '@tabler/icons': 3.7.0
+      react: 18.2.0
+    dev: false
+
+  /@tabler/icons@3.7.0:
+    resolution: {integrity: sha512-lJGIZLSWrPO6VygRUbaVvQjWgL2EaiBMD8e6leCYUQ8ZPO4LIzKMq358C8KlhXJcyNiRz1Io3YWoc/DNTcWqSg==}
     dev: false
 
   /@tanstack/query-core@5.40.0:
