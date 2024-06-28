@@ -135,10 +135,10 @@ const PropertyDisplay = ({ iri, property }: PropertyDisplayProps) => {
                 }`}>
                 ►
               </span>
-              {property.hasClickableURL && (
-                <span className="inline-block text-blue-500 mr-2">🔗</span>
-              )}
               {property.property}
+              {property.hasClickableURL && (
+                <span className="inline-block text-blue-500 mr-2 ml-1">🔗</span>
+              )}
             </button>
             {!collapsed[property.property] &&
               property.value.map((val, idx) => (
