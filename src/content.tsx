@@ -5,6 +5,10 @@ export const config: PlasmoCSConfig = {
   matches: ["https://www.plasmo.com/*"]
 }
 
+/*
+  Required for the Plasmo extension to work, but empty.
+*/
+
 export const getStyle = () => {
   const style = document.createElement("style")
   style.textContent = cssText

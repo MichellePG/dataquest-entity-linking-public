@@ -19,11 +19,24 @@ chrome.runtime.onMessage.addListener((message) => {
   if (message.action === "changeIcon") {
     chrome.action.setIcon(
       {
-        path: "/my-icon.png"
+        path: "/icon-green.png"
       },
       () => {
         console.log("Icon changed")
       }
     )
   }
+})
+
+// Reset the icon to default on tab change
+
+chrome.tabs.onActivated.addListener(() => {
+  chrome.action.setIcon(
+    {
+      path: "/icon-normal.png"
+    },
+    () => {
+      console.log("Icon reset to default")
+    }
+  )
 })

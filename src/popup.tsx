@@ -1,38 +1,25 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 
-import EntityDisplay from "~components/EntityDisplay"
+import ExternalLinks from "~components/ExternalLinks"
 import InfoCard from "~components/InfoCard"
-import OfficialWebsiteDisplay from "~components/OfficialWebsiteDisplay"
+import LoadingSpinner from "~components/LoadingSpinner"
+import PropertyDisplay from "~components/PropertyDisplay"
+import SimilarEntities from "~components/SimilarEntities"
 import Tab from "~components/Tab"
 import Tabs from "~components/Tabs"
 import TitleCard from "~components/TitleCard"
+import Welcome from "~components/Welcome"
+import WikiSiteLinks from "~components/WikiSiteLinks"
+import useOfficialWebsite from "~hooks/useOfficialWebsite" // Assuming your hook is in the hooks folder
+import useWikidata from "~hooks/useWikidata" // Assuming your hook is in the hooks folder
 
 import "~style.css"
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-
-import ExternalLinks from "~components/ExternalLinks"
-import PropertyDisplay from "~components/PropertyDisplay"
-import SimilarEntities from "~components/SimilarEntities"
-import Welcome from "~components/Welcome"
-import WikiSiteLinks from "~components/WikiSiteLinks"
-import useWikidataStore from "~stores/useWikidataStore"
-import type { WikidataItem } from "~types/types"
+const queryClient = new QueryClient()
 
 function IndexPopup() {
-  const queryClient = new QueryClient()
-
   const [currentURL, setCurrentURL] = useState("")
-  const { entityData, officialWebsiteData } = useWikidataStore()
-  let data: WikidataItem[] = []
-
-  if (entityData.length > 0) {
-    data = entityData
-  } else if (officialWebsiteData.length > 0) {
-    data = officialWebsiteData
-  } else {
-    data = []
-  }
 
   useEffect(() => {
     const getCurrentTabURL = () => {
@@ -52,33 +39,80 @@ function IndexPopup() {
             <Welcome />
           </div>
         ) : (
-          <div className="w-full">
-            <Tabs>
-              <Tab label="Entity">
-                <EntityDisplay pageURL={currentURL} />
-                <OfficialWebsiteDisplay pageURL={currentURL} />
-              </Tab>
-              <Tab label="Info">
-                <div className="w-full">
-                  <InfoCard iri={data[0]?.iri} />
-                  <PropertyDisplay
-                    iri={data[0]?.iri}
-                    property={data[0]?.property}
-                  />
-                </div>
-              </Tab>
-              <Tab label="Navigation">
-                <WikiSiteLinks iri={data[0]?.iri} />
-                <ExternalLinks iri={data[0]?.iri} />
-              </Tab>
-              <Tab label="Similar">
-                <SimilarEntities iri={data[0]?.iri} />
-              </Tab>
-            </Tabs>
-          </div>
+          <Content currentURL={currentURL} />
         )}
       </div>
     </QueryClientProvider>
+  )
+}
+
+function Content({ currentURL }) {
+  const { data, error, isLoading } = useWikidata(currentURL)
+  const {
+    officialWebsiteData: websiteData,
+    loading: websiteLoading,
+    error: websiteError
+  } = useOfficialWebsite(currentURL)
+
+  // Prioritize the data: useWikidata > useOfficialWebsite
+  const finalData =
+    data?.results?.bindings.length > 0
+      ? data.results.bindings.map((item) => ({
+          iri: item.iri.value,
+          iriLabel: item.iriLabel.value,
+          property: item.prop.value
+        }))
+      : websiteData.length > 0
+      ? websiteData
+      : []
+
+  if (isLoading || websiteLoading) {
+    return (
+      <div className="flex justify-center items-center h-32">
+        <LoadingSpinner />
+      </div>
+    )
+  }
+
+  if (error || websiteError) {
+    return (
+      <div className="error-message">
+        {`Failed to fetch data: ${
+          error instanceof Error ? error.message : websiteError
+        }`}
+      </div>
+    )
+  }
+
+  const iri = finalData[0]?.iri
+  const prop = finalData[0]?.property
+
+  return (
+    <div className="w-full">
+      <Tabs>
+        <Tab label="Info">
+          <div className="w-full">
+            {finalData.length > 0 && (
+              <>
+                <InfoCard iri={iri} />
+                <PropertyDisplay iri={iri} property={prop} />
+              </>
+            )}
+          </div>
+        </Tab>
+        <Tab label="Navigation">
+          {finalData.length > 0 && (
+            <>
+              <WikiSiteLinks iri={iri} />
+              <ExternalLinks iri={iri} />
+            </>
+          )}
+        </Tab>
+        <Tab label="Similar">
+          {finalData.length > 0 && <SimilarEntities iri={iri} />}
+        </Tab>
+      </Tabs>
+    </div>
   )
 }
 
