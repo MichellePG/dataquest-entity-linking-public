@@ -111,7 +111,19 @@ function SimilarEntities({ iri }) {
 
   return (
     <div className="w-full p-6 bg-gray-100 rounded-lg shadow-lg">
-      <p className="text-xl font-semibold mb-4">Similar Entities</p>
+      <div className="flex justify-between items-center mb-4">
+        <p className="text-xl font-semibold">Similar Entities</p>
+        <p className="text-sm">
+          Powered by:{" "}
+          <a
+            href="https://wembedder.toolforge.org/"
+            className="text-blue-500 hover:underline"
+            target="_blank"
+            rel="noopener noreferrer">
+            Wembedder
+          </a>
+        </p>
+      </div>
       <div className="grid grid-cols-2 gap-4">
         {similarEntities.map((entity, index) => (
           <div key={index} className="relative group">
