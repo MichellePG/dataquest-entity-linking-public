@@ -54,7 +54,6 @@ type SparqlResults = {
 const STORAGE_KEY = "wdqsDomainMap"
 const WDQS_ENDPOINT = "https://query.wikidata.org/sparql"
 
-// The same SPARQL as your Python example
 const QUERY = `
   SELECT DISTINCT ?s ?o WHERE {
     ?s p:P1630/ps:P1630 ?o
@@ -125,8 +124,8 @@ function groupUrls(
 ): Record<string, Array<[string, string]>> {
   const urlDict: Record<string, Array<[string, string]>> = {}
   for (const item of data.results.bindings) {
-    const identifier = item.s.value // property node (statement subject in your Python)
-    const url = item.o.value // formatter URL
+    const identifier = item.s.value
+    const url = item.o.value
     const prefix = getPrefix(url)
     if (!urlDict[prefix]) urlDict[prefix] = []
     urlDict[prefix].push([identifier, url])
