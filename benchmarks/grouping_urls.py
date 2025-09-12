@@ -76,7 +76,7 @@ def query_dictionary(url_dict, url):
         return None
 
 # Full URL to test
-test_url = 'https://dblp.org/pid/h/AidanHogan.html/'
+test_url = 'https://www.imdb.com/title/tt2724064/'
 result = query_dictionary(grouped_urls, test_url)
 
 if result:
