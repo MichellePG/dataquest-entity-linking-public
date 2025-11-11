@@ -75,3 +75,43 @@ export function getPrefix(rawUrl: string): string {
     return "other"
   }
 }
+
+/**
+ * Extract raw IDs from a URL using formatter URL patterns
+ * Replicates the SPARQL logic for matching URLs and extracting IDs
+ *
+ * @param inputUrl - The preprocessed URL (without protocol/www)
+ * @param formatterUrls - Array of [propertyIRI, formatterURL] tuples
+ * @returns Array of {property, rawId} matches
+ */
+export function extractRawIdsFromUrl(
+  inputUrl: string,
+  formatterUrls: Array<[string, string]>
+): Array<{ property: string; rawId: string }> {
+  const matches: Array<{ property: string; rawId: string }> = []
+
+  for (const [property, formatterRaw] of formatterUrls) {
+    // Strip protocol and www from formatter URL (same as SPARQL REPLACE)
+    const formatterUrl = formatterRaw.replace(/^https?:\/\/(?:www\.)?/i, "")
+
+    // Extract prefix (before $1) and suffix (after $1)
+    const dollarIndex = formatterUrl.indexOf("$1")
+    if (dollarIndex === -1) continue // Skip if no $1 placeholder
+
+    const formatterPrefix = formatterUrl.substring(0, dollarIndex)
+    const formatterSuffix = formatterUrl.substring(dollarIndex + 2) // +2 to skip "$1"
+
+    // Check if input URL matches this formatter pattern
+    if (inputUrl.startsWith(formatterPrefix) && inputUrl.endsWith(formatterSuffix)) {
+      // Extract the raw ID (the part between prefix and suffix)
+      const rawId = inputUrl.substring(
+        formatterPrefix.length,
+        inputUrl.length - formatterSuffix.length
+      )
+
+      matches.push({ property, rawId })
+    }
+  }
+
+  return matches
+}

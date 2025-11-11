@@ -4,7 +4,7 @@ import { useEffect } from "react"
 import { Storage } from "@plasmohq/storage"
 
 import useWikidataStore from "~stores/useWikidataStore"
-import { getPrefix, preprocessUrl } from "~utils/url"
+import { extractRawIdsFromUrl, getPrefix, preprocessUrl } from "~utils/url"
 
 const storage = new Storage({ area: "local" })
 
@@ -27,18 +27,18 @@ const getFormatterUrlsForUrl = async (
 }
 
 /**
- * Generate SPARQL query using pre-seeded formatter URLs
+ * Generate SPARQL query using pre-computed property-rawId pairs
+ * This simplified query only handles constraint pattern matching and entity lookup
  */
 const generateEntityQuery = (
-  url: string,
-  formatterUrls: Array<[string, string]>
+  propertyRawIdPairs: Array<{ property: string; rawId: string }>
 ) => {
-  // Build VALUES clause for properties and their formatter URLs
-  const valuesClause = formatterUrls
-    .map(([property, formatterUrl]) => {
-      // Escape quotes in the formatter URL
-      const escapedUrl = formatterUrl.replace(/"/g, '\\"')
-      return `    (<${property}> "${escapedUrl}")`
+  // Build VALUES clause for properties and their raw IDs
+  const valuesClause = propertyRawIdPairs
+    .map(({ property, rawId }) => {
+      // Escape quotes in the raw ID
+      const escapedId = rawId.replace(/"/g, '\\"')
+      return `    (<${property}> "${escapedId}")`
     })
     .join("\n")
 
@@ -50,16 +50,9 @@ PREFIX wikibase: <http://wikiba.se/ontology#>
 
   SELECT DISTINCT ?entityLabel ?entity ?property WHERE {
   hint:Query hint:optimizer "None".
-  VALUES (?inputUrl) { ("${url}") }
-  VALUES (?property ?formatterRaw) {
+  VALUES (?property ?rawId) {
 ${valuesClause}
   }
-  BIND(REPLACE(?formatterRaw, "^https?://(?:www\\\\.)?", "", "i") AS ?formatterUrl)
-  BIND(STRBEFORE(?formatterUrl, "$1") AS ?formatterPrefix)
-  BIND(STRAFTER(?formatterUrl, "$1") AS ?formatterSuffix)
-  FILTER(STRSTARTS(?inputUrl, ?formatterPrefix))
-  FILTER(STRENDS(?inputUrl, ?formatterSuffix))
-  BIND(REPLACE(?inputUrl, CONCAT("^", ?formatterPrefix, "(.*)", ?formatterSuffix, "$"), "$1") AS ?rawId)
   {
     ?property p:P2302 ?constraint.
     ?constraint ps:P2302 wd:Q21502404;
@@ -87,7 +80,24 @@ const fetchWikidata = async (originalURL: string, processedURL: string) => {
     return { results: { bindings: [] } }
   }
 
-  const query = generateEntityQuery(processedURL, formatterUrls)
+  // Extract raw IDs from the URL using formatter patterns (client-side)
+  const propertyRawIdPairs = extractRawIdsFromUrl(processedURL, formatterUrls)
+
+  // If no matches found, return empty results
+  if (propertyRawIdPairs.length === 0) {
+    console.log(
+      `[useWikidata] No formatter pattern matches for URL: ${processedURL}`
+    )
+    return { results: { bindings: [] } }
+  }
+
+  console.log(
+    `[useWikidata] Found ${propertyRawIdPairs.length} property-rawId matches:`,
+    propertyRawIdPairs
+  )
+
+  // Generate and execute SPARQL query with pre-computed property-rawId pairs
+  const query = generateEntityQuery(propertyRawIdPairs)
   const encodedQuery = encodeURIComponent(query)
   const endpoint = `https://query.wikidata.org/sparql?query=${encodedQuery}&format=json`
   const response = await fetch(endpoint, {
