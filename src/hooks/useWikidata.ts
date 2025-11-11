@@ -4,11 +4,45 @@ import { useEffect } from "react"
 import { Storage } from "@plasmohq/storage"
 
 import useWikidataStore from "~stores/useWikidataStore"
-import { preprocessUrl } from "~utils/url"
+import { getPrefix, preprocessUrl } from "~utils/url"
 
 const storage = new Storage({ area: "local" })
 
-const generateEntityQuery = (url) => `
+const STORAGE_KEY_PREFIX = "wdqsDomain:"
+
+/**
+ * Fetch formatter URLs for the domain of the given URL from chrome.storage
+ * @param originalUrl - The original URL with protocol (before preprocessing)
+ */
+const getFormatterUrlsForUrl = async (
+  originalUrl: string
+): Promise<Array<[string, string]> | null> => {
+  // Get the domain prefix from the original URL
+  const domain = getPrefix(originalUrl)
+  const storageKey = `${STORAGE_KEY_PREFIX}${domain}`
+
+  // Fetch from chrome.storage.local
+  const result = await chrome.storage.local.get(storageKey)
+  return result[storageKey] || null
+}
+
+/**
+ * Generate SPARQL query using pre-seeded formatter URLs
+ */
+const generateEntityQuery = (
+  url: string,
+  formatterUrls: Array<[string, string]>
+) => {
+  // Build VALUES clause for properties and their formatter URLs
+  const valuesClause = formatterUrls
+    .map(([property, formatterUrl]) => {
+      // Escape quotes in the formatter URL
+      const escapedUrl = formatterUrl.replace(/"/g, '\\"')
+      return `    (<${property}> "${escapedUrl}")`
+    })
+    .join("\n")
+
+  return `
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
@@ -17,10 +51,10 @@ PREFIX wikibase: <http://wikiba.se/ontology#>
   SELECT DISTINCT ?entityLabel ?entity ?property WHERE {
   hint:Query hint:optimizer "None".
   VALUES (?inputUrl) { ("${url}") }
-  { ?property (p:P1630/ps:P1630) ?formatterRaw. }
-  UNION
-  { ?property (p:P3303/ps:P3303) ?formatterRaw. }
-  BIND(REPLACE(?formatterRaw, "^https?://(www\\.)?", "", "i") AS ?formatterUrl)
+  VALUES (?property ?formatterRaw) {
+${valuesClause}
+  }
+  BIND(REPLACE(?formatterRaw, "^https?://(?:www\\\\.)?", "", "i") AS ?formatterUrl)
   BIND(STRBEFORE(?formatterUrl, "$1") AS ?formatterPrefix)
   BIND(STRAFTER(?formatterUrl, "$1") AS ?formatterSuffix)
   FILTER(STRSTARTS(?inputUrl, ?formatterPrefix))
@@ -37,14 +71,29 @@ PREFIX wikibase: <http://wikiba.se/ontology#>
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
 }
 `
+}
 
-const fetchWikidata = async (processedURL) => {
-  const query = generateEntityQuery(processedURL)
+const fetchWikidata = async (originalURL: string, processedURL: string) => {
+  // Get formatter URLs for this domain using the original URL
+  const formatterUrls = await getFormatterUrlsForUrl(originalURL)
+
+  // If no formatter URLs found, return empty results
+  if (!formatterUrls || formatterUrls.length === 0) {
+    console.log(
+      `[useWikidata] No formatter URLs found for domain: ${getPrefix(
+        originalURL
+      )}`
+    )
+    return { results: { bindings: [] } }
+  }
+
+  const query = generateEntityQuery(processedURL, formatterUrls)
   const encodedQuery = encodeURIComponent(query)
   const endpoint = `https://query.wikidata.org/sparql?query=${encodedQuery}&format=json`
   const response = await fetch(endpoint, {
     headers: { Accept: "application/sparql-results+json" }
   })
+  console.log("Wikidata response:", response)
   if (!response.ok) {
     throw new Error("Network response was not ok")
   }
@@ -56,15 +105,15 @@ const useWikidata = (pageURL) => {
 
   const { data, error, isLoading } = useQuery({
     queryKey: ["wikidata", pageURL],
-    queryFn: () => fetchWikidata(preprocessUrl(pageURL))
+    queryFn: () => fetchWikidata(pageURL, preprocessUrl(pageURL))
   })
 
   useEffect(() => {
     if (data) {
       const extractedData = data.results.bindings.map((item) => ({
-        iri: item.iri.value,
-        iriLabel: item.iriLabel.value,
-        property: item.prop.value
+        iri: item.entity.value,
+        iriLabel: item.entityLabel.value,
+        property: item.property.value
       }))
 
       if (extractedData.length > 0) {

@@ -15,7 +15,7 @@ chrome.runtime.onInstalled.addListener(() => {
   callAPI()
 })
 
-chrome.runtime.onMessage.addListener((message) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === "changeIcon") {
     chrome.action.setIcon(
       {
@@ -23,9 +23,12 @@ chrome.runtime.onMessage.addListener((message) => {
       },
       () => {
         console.log("Icon changed")
+        sendResponse({ success: true })
       }
     )
+    return true // Indicates we will send a response asynchronously
   }
+  return false // No async response needed for other messages
 })
 
 // Reset the icon to default on tab change
@@ -50,8 +53,10 @@ type SparqlResults = {
   results: { bindings: SparqlBinding[] }
 }
 
-// Key we store the domain -> [[propertyIri, formatterUrl], ...] map under.
-const STORAGE_KEY = "wdqsDomainMap"
+// Prefix for storage keys - each domain gets its own key
+const STORAGE_KEY_PREFIX = "wdqsDomain:"
+// Key to store list of all domain keys for cleanup/enumeration
+const DOMAIN_INDEX_KEY = "wdqsDomainIndex"
 const WDQS_ENDPOINT = "https://query.wikidata.org/sparql"
 
 const QUERY = `
@@ -134,19 +139,119 @@ function groupUrls(
 }
 
 /**
- * Main routine: fetch, group, store
+ * Clear old domain data before storing new data
+ */
+async function clearOldDomainData(): Promise<void> {
+  try {
+    // Get existing domain index
+    const result = await chrome.storage.local.get(DOMAIN_INDEX_KEY)
+    const existingDomains = result[DOMAIN_INDEX_KEY] as string[] | undefined
+
+    if (existingDomains && existingDomains.length > 0) {
+      // Create keys to remove
+      const keysToRemove = existingDomains.map(
+        (domain) => `${STORAGE_KEY_PREFIX}${domain}`
+      )
+      keysToRemove.push(DOMAIN_INDEX_KEY)
+
+      // Remove all old domain data and index
+      await chrome.storage.local.remove(keysToRemove)
+      console.log(`[WDQS] Cleared ${existingDomains.length} old domain entries`)
+    }
+
+    // Also try to remove the old single-key storage if it exists
+    await chrome.storage.local.remove("wdqsDomainMap")
+  } catch (err) {
+    console.error("[WDQS] Error clearing old data:", err)
+  }
+}
+
+/**
+ * Store data in smaller chunks by domain
+ */
+async function storeDomainData(
+  grouped: Record<string, Array<[string, string]>>
+): Promise<void> {
+  // Clear old data first
+  await clearOldDomainData()
+
+  const domains = Object.keys(grouped)
+  const storageData: Record<string, unknown> = {}
+
+  // Create storage entries for each domain
+  for (const domain of domains) {
+    const storageKey = `${STORAGE_KEY_PREFIX}${domain}`
+    storageData[storageKey] = grouped[domain]
+  }
+
+  // Add the domain index
+  storageData[DOMAIN_INDEX_KEY] = domains
+
+  // Store all data
+  await chrome.storage.local.set(storageData)
+
+  console.log(
+    `[WDQS] Stored ${domains.length} domain groups with ${Object.values(
+      grouped
+    ).reduce((sum, arr) => sum + arr.length, 0)} total mappings`
+  )
+}
+
+/**
+ * Get formatter URLs for a specific domain
+ */
+async function getFormatterUrlsForDomain(
+  domain: string
+): Promise<Array<[string, string]> | null> {
+  const storageKey = `${STORAGE_KEY_PREFIX}${domain}`
+  const result = await chrome.storage.local.get(storageKey)
+  return result[storageKey] || null
+}
+
+/**
+ * Get all domains that have stored data
+ */
+async function getAllDomains(): Promise<string[]> {
+  const result = await chrome.storage.local.get(DOMAIN_INDEX_KEY)
+  return result[DOMAIN_INDEX_KEY] || []
+}
+
+/**
+ * Get formatter URLs for multiple domains at once
+ */
+async function getFormatterUrlsForDomains(
+  domains: string[]
+): Promise<Record<string, Array<[string, string]>>> {
+  const storageKeys = domains.map((d) => `${STORAGE_KEY_PREFIX}${d}`)
+  const result = await chrome.storage.local.get(storageKeys)
+
+  const output: Record<string, Array<[string, string]>> = {}
+  for (const domain of domains) {
+    const key = `${STORAGE_KEY_PREFIX}${domain}`
+    if (result[key]) {
+      output[domain] = result[key]
+    }
+  }
+  return output
+}
+
+/**
+ * Main routine: fetch, group, store in domain-based chunks
  */
 async function buildAndStoreMap() {
   console.log("[WDQS] Starting fetch of formatter URLs...")
   try {
     const data = await executeSparqlQuery()
     const grouped = groupUrls(data)
-    await chrome.storage.local.set({ [STORAGE_KEY]: grouped })
-    console.log(
-      `[WDQS] Stored domain map with ${
-        Object.keys(grouped).length
-      } keys under "${STORAGE_KEY}"`
-    )
+    await storeDomainData(grouped)
+
+    // Log some statistics
+    const domainStats = Object.entries(grouped)
+      .map(([domain, urls]) => ({ domain, count: urls.length }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5)
+
+    console.log("[WDQS] Top 5 domains by URL count:", domainStats)
   } catch (err) {
     console.error("[WDQS] Failed to build/store map:", err)
   }
@@ -156,3 +261,11 @@ chrome.runtime.onInstalled.addListener(() => {
   // Do not await top-level; start async work
   buildAndStoreMap().catch((e) => console.error("[WDQS] build error:", e))
 })
+
+// Export utility functions for use in other parts of the extension
+export {
+  getFormatterUrlsForDomain,
+  getAllDomains,
+  getFormatterUrlsForDomains,
+  buildAndStoreMap
+}

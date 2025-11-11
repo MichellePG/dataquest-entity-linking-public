@@ -58,9 +58,9 @@ function Content({ currentURL }) {
   const finalData =
     data?.results?.bindings.length > 0
       ? data.results.bindings.map((item) => ({
-          iri: item.iri.value,
-          iriLabel: item.iriLabel.value,
-          property: item.prop.value
+          iri: item.entity.value,
+          iriLabel: item.entityLabel.value,
+          property: item.property.value
         }))
       : websiteData.length > 0
       ? websiteData
