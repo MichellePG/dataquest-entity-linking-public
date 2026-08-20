@@ -1,3 +1,9 @@
+import { linkText } from "~services/entityLinking"
+import type {
+  EntityLinkingMessageRequest,
+  EntityLinkingMessageResult
+} from "~types/entityLinking"
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === "changeIcon") {
     chrome.action.setIcon(
@@ -13,6 +19,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   return false // No async response needed for other messages
 })
+
+chrome.runtime.onMessage.addListener(
+  (
+    message: EntityLinkingMessageRequest,
+    _sender,
+    sendResponse: (result: EntityLinkingMessageResult) => void
+  ) => {
+    if (message?.type !== "entity-linking:link") return false
+
+    if (typeof message.text !== "string") {
+      sendResponse({ ok: false, error: "Invalid Entity Linking text" })
+      return false
+    }
+
+    linkText(message.text)
+      .then(({ entities }) => sendResponse({ ok: true, entities }))
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : "Unknown error"
+        sendResponse({ ok: false, error: message })
+      })
+
+    return true
+  }
+)
 
 // Reset the icon to default on tab change
 

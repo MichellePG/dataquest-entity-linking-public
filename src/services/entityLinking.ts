@@ -1,0 +1,75 @@
+import type { LinkResponse, LinkedEntity } from "~types/entityLinking"
+
+const ENTITY_LINKING_ENDPOINT = "http://127.0.0.1:8000/link"
+const ENTITY_LINKING_TIMEOUT_MS = 10_000
+
+const isNullableString = (value: unknown): value is string | null =>
+  value === null || typeof value === "string"
+
+const isNullableNumber = (value: unknown): value is number | null =>
+  value === null || (typeof value === "number" && Number.isFinite(value))
+
+const isLinkedEntity = (
+  value: unknown,
+  textLength: number
+): value is LinkedEntity => {
+  if (typeof value !== "object" || value === null) return false
+
+  const entity = value as Record<string, unknown>
+  const { start, end } = entity
+
+  return (
+    typeof entity.mention === "string" &&
+    Number.isInteger(start) &&
+    Number.isInteger(end) &&
+    (start as number) >= 0 &&
+    (start as number) < (end as number) &&
+    (end as number) <= textLength &&
+    isNullableString(entity.qid) &&
+    isNullableNumber(entity.confidence) &&
+    typeof entity.source === "string"
+  )
+}
+
+const parseLinkResponse = (value: unknown, textLength: number): LinkResponse => {
+  if (typeof value !== "object" || value === null) {
+    throw new Error("Invalid Entity Linking response")
+  }
+
+  const entities = (value as Record<string, unknown>).entities
+  if (
+    !Array.isArray(entities) ||
+    !entities.every((entity) => isLinkedEntity(entity, textLength))
+  ) {
+    throw new Error("Invalid entities in Entity Linking response")
+  }
+
+  return { entities }
+}
+
+export const linkText = async (text: string): Promise<LinkResponse> => {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), ENTITY_LINKING_TIMEOUT_MS)
+
+  try {
+    const response = await fetch(ENTITY_LINKING_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+      signal: controller.signal
+    })
+
+    if (!response.ok) {
+      throw new Error(`Entity Linking backend returned HTTP ${response.status}`)
+    }
+
+    return parseLinkResponse(await response.json(), text.length)
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error("Entity Linking request timed out")
+    }
+    throw error
+  } finally {
+    clearTimeout(timeout)
+  }
+}
