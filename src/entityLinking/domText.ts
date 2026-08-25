@@ -57,3 +57,49 @@ export const getRangeFromOffsets = (
     return null
   }
 }
+
+export const annotateDomTextRange = (
+  ranges: DomTextRange[],
+  start: number,
+  end: number,
+  entityId: string,
+  qid: string | null
+): boolean => {
+  if (!getRangeFromOffsets(ranges, start, end)) return false
+
+  const affectedRanges = ranges.filter(
+    (range) => start < range.end && end > range.start
+  )
+
+  if (
+    affectedRanges.length === 0 ||
+    affectedRanges.some(
+      ({ node, start, end }) =>
+        !node.parentNode || node.data.length !== end - start
+    )
+  ) {
+    return false
+  }
+
+  affectedRanges.reverse().forEach((textRange) => {
+    const localStart = Math.max(start, textRange.start) - textRange.start
+    const localEnd = Math.min(end, textRange.end) - textRange.start
+    const { node } = textRange
+
+    if (localEnd < node.data.length) node.splitText(localEnd)
+
+    const fragment = localStart > 0 ? node.splitText(localStart) : node
+    const annotation = node.ownerDocument.createElement("span")
+
+    annotation.dataset.entityLinking = "true"
+    annotation.dataset.entityId = entityId
+    if (qid) annotation.dataset.qid = qid
+    annotation.style.textDecoration = "underline dotted"
+    annotation.style.cursor = "pointer"
+
+    fragment.parentNode?.replaceChild(annotation, fragment)
+    annotation.appendChild(fragment)
+  })
+
+  return true
+}

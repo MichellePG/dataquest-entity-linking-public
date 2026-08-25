@@ -1,9 +1,6 @@
 import type { PlasmoCSConfig } from "plasmo"
 
-import {
-  getDomTextRanges,
-  getRangeFromOffsets
-} from "~entityLinking/domText"
+import { annotateDomTextRange, getDomTextRanges } from "~entityLinking/domText"
 import type {
   EntityLinkingMessageRequest,
   EntityLinkingMessageResult
@@ -31,8 +28,6 @@ if (!paragraph) {
     )
   }
 
-  console.log("[Pipeline 2] Entity Linking DOM text map:", textRanges)
-
   const request: EntityLinkingMessageRequest = {
     type: "entity-linking:link",
     text: paragraph.textContent
@@ -44,24 +39,27 @@ if (!paragraph) {
       if (result.ok === true) {
         console.log("[Pipeline 2] Entity Linking result:", result.entities)
 
-        result.entities.forEach(({ mention, start, end }) => {
-          const range = getRangeFromOffsets(textRanges, start, end)
+        result.entities
+          .map((entity, index) => ({ entity, index }))
+          .sort((a, b) => b.entity.start - a.entity.start)
+          .forEach(({ entity, index }) => {
+            const { mention, start, end, qid } = entity
+            const entityId = `entity-${index}-${start}-${end}`
+            const annotated = annotateDomTextRange(
+              getDomTextRanges(paragraph),
+              start,
+              end,
+              entityId,
+              qid
+            )
 
-          if (!range) {
+            if (annotated) return
+
             console.error(
-              "[Pipeline 2] Entity Linking DOM range could not be created:",
+              "[Pipeline 2] Entity Linking DOM annotation could not be created:",
               { mention, start, end }
             )
-            return
-          }
-
-          console.log("[Pipeline 2] Entity Linking DOM range:", {
-            mention,
-            start,
-            end,
-            range: range.toString()
           })
-        })
       } else {
         console.error(`[Pipeline 2] Entity Linking failed: ${result.error}`)
       }
