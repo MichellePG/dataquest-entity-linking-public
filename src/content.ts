@@ -1,9 +1,11 @@
 import type { PlasmoCSConfig } from "plasmo"
 
 import { annotateDomTextRange, getDomTextRanges } from "~entityLinking/domText"
+import { setupEntityLinkingHover } from "~entityLinking/hover"
 import type {
   EntityLinkingMessageRequest,
-  EntityLinkingMessageResult
+  EntityLinkingMessageResult,
+  LinkedEntity
 } from "~types/entityLinking"
 
 export const config: PlasmoCSConfig = {
@@ -39,6 +41,8 @@ if (!paragraph) {
       if (result.ok === true) {
         console.log("[Pipeline 2] Entity Linking result:", result.entities)
 
+        const entitiesById = new Map<string, LinkedEntity>()
+
         result.entities
           .map((entity, index) => ({ entity, index }))
           .sort((a, b) => b.entity.start - a.entity.start)
@@ -53,13 +57,18 @@ if (!paragraph) {
               qid
             )
 
-            if (annotated) return
+            if (annotated) {
+              entitiesById.set(entityId, entity)
+              return
+            }
 
             console.error(
               "[Pipeline 2] Entity Linking DOM annotation could not be created:",
               { mention, start, end }
             )
           })
+
+        setupEntityLinkingHover(paragraph, entitiesById)
       } else {
         console.error(`[Pipeline 2] Entity Linking failed: ${result.error}`)
       }
