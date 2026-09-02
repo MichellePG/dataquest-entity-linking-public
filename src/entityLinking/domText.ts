@@ -4,6 +4,11 @@ export type DomTextRange = {
   end: number
 }
 
+export type DomTextMap = {
+  text: string
+  ranges: DomTextRange[]
+}
+
 export const getDomTextRanges = (root: Node): DomTextRange[] => {
   const ranges: DomTextRange[] = []
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
@@ -20,6 +25,40 @@ export const getDomTextRanges = (root: Node): DomTextRange[] => {
   }
 
   return ranges
+}
+
+export const getDomTextMap = (
+  roots: Node[],
+  separator = "\n\n"
+): DomTextMap => {
+  const ranges: DomTextRange[] = []
+  const textParts: string[] = []
+  let offset = 0
+
+  roots.forEach((root, index) => {
+    const rootRanges = getDomTextRanges(root)
+    const rootText = rootRanges.map(({ node }) => node.data).join("")
+
+    rootRanges.forEach(({ node, start, end }) => {
+      ranges.push({
+        node,
+        start: offset + start,
+        end: offset + end
+      })
+    })
+
+    textParts.push(rootText)
+    offset += rootText.length
+
+    if (index < roots.length - 1) {
+      offset += separator.length
+    }
+  })
+
+  return {
+    text: textParts.join(separator),
+    ranges
+  }
 }
 
 export const getRangeFromOffsets = (
