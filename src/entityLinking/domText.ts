@@ -133,7 +133,9 @@ export const annotateDomTextRange = (
     annotation.dataset.entityLinking = "true"
     annotation.dataset.entityId = entityId
     if (qid) annotation.dataset.qid = qid
-    annotation.style.textDecoration = "underline dotted"
+    annotation.style.backgroundColor = "#2563eb"
+    annotation.style.color = "#ffffff"
+    annotation.style.borderRadius = "2px"
     annotation.style.cursor = "pointer"
 
     fragment.parentNode?.replaceChild(annotation, fragment)
