@@ -1,6 +1,9 @@
 import type { PlasmoCSConfig } from "plasmo"
 
-import { annotateDomTextRange, getDomTextRanges } from "~entityLinking/domText"
+import {
+  annotateDomTextRange,
+  getDomTextMap
+} from "~entityLinking/domText"
 import { setupEntityLinkingHover } from "~entityLinking/hover"
 import type {
   EntityLinkingMessageRequest,
@@ -12,27 +15,22 @@ export const config: PlasmoCSConfig = {
   matches: ["http://127.0.0.1:8080/entity-linking.html"]
 }
 
-const paragraph = document.querySelector<HTMLParagraphElement>(
-  "#entity-linking-test-paragraph"
-)
+const paragraphs = Array.from(
+  document.querySelectorAll<HTMLParagraphElement>("p")
+).filter((paragraph) => (paragraph.textContent ?? "").trim().length > 0)
 
-if (!paragraph) {
-  console.error(
-    "[Pipeline 2] Entity Linking failed: controlled paragraph not found"
-  )
+if (paragraphs.length === 0) {
+  console.error("[Pipeline 2] Entity Linking failed: no paragraphs found")
 } else {
-  const textRanges = getDomTextRanges(paragraph)
-  const mappedText = textRanges.map(({ node }) => node.data).join("")
+  const { text, ranges } = getDomTextMap(paragraphs)
 
-  if (mappedText !== paragraph.textContent) {
-    console.error(
-      "[Pipeline 2] Entity Linking DOM text map does not match paragraph.textContent"
-    )
-  }
+  console.log(
+    `[Pipeline 2] Processing ${paragraphs.length} paragraphs (${text.length} characters)`
+  )
 
   const request: EntityLinkingMessageRequest = {
     type: "entity-linking:link",
-    text: paragraph.textContent
+    text
   }
 
   chrome.runtime
@@ -50,7 +48,7 @@ if (!paragraph) {
             const { mention, start, end, qid } = entity
             const entityId = `entity-${index}-${start}-${end}`
             const annotated = annotateDomTextRange(
-              getDomTextRanges(paragraph),
+              ranges,
               start,
               end,
               entityId,
@@ -68,7 +66,7 @@ if (!paragraph) {
             )
           })
 
-        setupEntityLinkingHover(paragraph, entitiesById)
+        setupEntityLinkingHover(document.body, entitiesById)
       } else {
         console.error(`[Pipeline 2] Entity Linking failed: ${result.error}`)
       }
