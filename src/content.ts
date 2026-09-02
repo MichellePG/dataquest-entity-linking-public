@@ -12,7 +12,11 @@ import type {
 } from "~types/entityLinking"
 
 export const config: PlasmoCSConfig = {
-  matches: ["http://127.0.0.1:8080/entity-linking.html"]
+  matches: [
+    "http://127.0.0.1:8080/entity-linking.html",
+    "https://www.reuters.com/*",
+    "https://www.theguardian.com/*"
+  ]
 }
 
 const paragraphs = Array.from(
@@ -22,7 +26,7 @@ const paragraphs = Array.from(
 if (paragraphs.length === 0) {
   console.error("[Pipeline 2] Entity Linking failed: no paragraphs found")
 } else {
-  const { text, ranges } = getDomTextMap(paragraphs)
+  const { text } = getDomTextMap(paragraphs)
 
   console.log(
     `[Pipeline 2] Processing ${paragraphs.length} paragraphs (${text.length} characters)`
@@ -47,8 +51,9 @@ if (paragraphs.length === 0) {
           .forEach(({ entity, index }) => {
             const { mention, start, end, qid } = entity
             const entityId = `entity-${index}-${start}-${end}`
+            const currentRanges = getDomTextMap(paragraphs).ranges
             const annotated = annotateDomTextRange(
-              ranges,
+              currentRanges,
               start,
               end,
               entityId,
