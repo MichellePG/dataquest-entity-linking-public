@@ -1,7 +1,7 @@
 import type { LinkResponse, LinkedEntity } from "~types/entityLinking"
 
 const ENTITY_LINKING_ENDPOINT = "http://127.0.0.1:8000/link"
-const ENTITY_LINKING_TIMEOUT_MS = 10_000
+const ENTITY_LINKING_TIMEOUT_MS = 30_000
 
 const isNullableString = (value: unknown): value is string | null =>
   value === null || typeof value === "string"
