@@ -1,7 +1,10 @@
 import { linkText } from "~services/entityLinking"
+import { fetchEntityMetadata } from "~services/wikidataMetadata"
 import type {
   EntityLinkingMessageRequest,
-  EntityLinkingMessageResult
+  EntityLinkingMessageResult,
+  EntityMetadataMessageRequest,
+  EntityMetadataMessageResult
 } from "~types/entityLinking"
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -35,6 +38,30 @@ chrome.runtime.onMessage.addListener(
 
     linkText(message.text)
       .then(({ entities }) => sendResponse({ ok: true, entities }))
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : "Unknown error"
+        sendResponse({ ok: false, error: message })
+      })
+
+    return true
+  }
+)
+
+chrome.runtime.onMessage.addListener(
+  (
+    message: EntityMetadataMessageRequest,
+    _sender,
+    sendResponse: (result: EntityMetadataMessageResult) => void
+  ) => {
+    if (message?.type !== "entity-linking:metadata") return false
+
+    if (typeof message.qid !== "string") {
+      sendResponse({ ok: false, error: "Invalid Wikidata QID" })
+      return false
+    }
+
+    fetchEntityMetadata(message.qid)
+      .then((metadata) => sendResponse({ ok: true, metadata }))
       .catch((error: unknown) => {
         const message = error instanceof Error ? error.message : "Unknown error"
         sendResponse({ ok: false, error: message })

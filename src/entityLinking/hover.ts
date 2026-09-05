@@ -1,4 +1,9 @@
-import type { LinkedEntity } from "~types/entityLinking"
+import type {
+  EntityMetadata,
+  LinkedEntity
+} from "~types/entityLinking"
+
+type EntityMetadataLoader = (qid: string) => Promise<EntityMetadata>
 
 const getAnnotation = (
   root: HTMLElement,
@@ -9,6 +14,23 @@ const getAnnotation = (
   const annotation = target.closest<HTMLElement>("[data-entity-linking]")
 
   return annotation && root.contains(annotation) ? annotation : null
+}
+
+const createExternalLink = (
+  text: string,
+  url: string
+): HTMLAnchorElement => {
+  const link = document.createElement("a")
+
+  link.textContent = text
+  link.href = url
+  link.target = "_blank"
+  link.rel = "noopener noreferrer"
+  link.style.color = "#3366cc"
+  link.style.textDecoration = "none"
+  link.style.cursor = "pointer"
+
+  return link
 }
 
 const createCard = (entity: LinkedEntity): HTMLDivElement => {
@@ -28,48 +50,150 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
   card.style.zIndex = "2147483647"
   card.style.pointerEvents = "auto"
 
+  const content = document.createElement("div")
+  content.style.display = "flex"
+  content.style.gap = "12px"
+  content.style.alignItems = "flex-start"
+
+  const textContent = document.createElement("div")
+  textContent.style.flex = "1"
+  textContent.style.minWidth = "0"
+
   const title = document.createElement("div")
+  title.setAttribute("data-entity-card-title", "")
   title.textContent = entity.mention
   title.style.fontSize = "16px"
   title.style.fontWeight = "600"
   title.style.lineHeight = "1.3"
 
   const description = document.createElement("div")
-  description.textContent = "Entity on Wikidata"
+  description.setAttribute("data-entity-card-description", "")
+  description.textContent = entity.qid
+    ? "Loading entity details..."
+    : "Entity on Wikidata"
   description.style.marginTop = "4px"
   description.style.fontSize = "14px"
   description.style.lineHeight = "1.4"
   description.style.color = "#54595d"
 
-  card.appendChild(title)
-  card.appendChild(description)
+  textContent.appendChild(title)
+  textContent.appendChild(description)
+
+  const image = document.createElement("img")
+  image.setAttribute("data-entity-card-image", "")
+  image.alt = ""
+  image.loading = "lazy"
+  image.decoding = "async"
+  image.style.display = "none"
+  image.style.width = "72px"
+  image.style.height = "72px"
+  image.style.objectFit = "cover"
+  image.style.borderRadius = "6px"
+  image.style.flexShrink = "0"
+
+  image.addEventListener("error", () => {
+    image.style.display = "none"
+  })
+
+  content.appendChild(textContent)
+  content.appendChild(image)
+  card.appendChild(content)
 
   if (entity.qid) {
     const footer = document.createElement("div")
+    footer.setAttribute("data-entity-card-footer", "")
+    footer.style.display = "flex"
+    footer.style.flexWrap = "wrap"
+    footer.style.gap = "10px"
     footer.style.marginTop = "10px"
     footer.style.paddingTop = "8px"
     footer.style.borderTop = "1px solid #eaecf0"
     footer.style.fontSize = "13px"
 
-    const wikidataLink = document.createElement("a")
-    wikidataLink.textContent = `Wikidata · ${entity.qid}`
-    wikidataLink.href = `https://www.wikidata.org/wiki/${entity.qid}`
-    wikidataLink.target = "_blank"
-    wikidataLink.rel = "noopener noreferrer"
-    wikidataLink.style.color = "#3366cc"
-    wikidataLink.style.textDecoration = "none"
-    wikidataLink.style.cursor = "pointer"
+    const wikidataLink = createExternalLink(
+      `Wikidata · ${entity.qid}`,
+      `https://www.wikidata.org/wiki/${entity.qid}`
+    )
+    wikidataLink.setAttribute("data-entity-card-wikidata", "")
+
+    const wikipediaLink = createExternalLink("Wikipedia", "#")
+    wikipediaLink.setAttribute("data-entity-card-wikipedia", "")
+    wikipediaLink.style.display = "none"
 
     footer.appendChild(wikidataLink)
+    footer.appendChild(wikipediaLink)
     card.appendChild(footer)
   }
 
   return card
 }
 
+const updateCard = (
+  card: HTMLDivElement,
+  entity: LinkedEntity,
+  metadata: EntityMetadata
+): void => {
+  const title = card.querySelector<HTMLElement>(
+    "[data-entity-card-title]"
+  )
+  const description = card.querySelector<HTMLElement>(
+    "[data-entity-card-description]"
+  )
+  const image = card.querySelector<HTMLImageElement>(
+    "[data-entity-card-image]"
+  )
+  const wikidataLink = card.querySelector<HTMLAnchorElement>(
+    "[data-entity-card-wikidata]"
+  )
+  const wikipediaLink = card.querySelector<HTMLAnchorElement>(
+    "[data-entity-card-wikipedia]"
+  )
+
+  if (title) {
+    title.textContent = metadata.label ?? entity.mention
+  }
+
+  if (description) {
+    if (metadata.description) {
+      description.textContent = metadata.description
+      description.style.display = "block"
+    } else {
+      description.textContent = ""
+      description.style.display = "none"
+    }
+  }
+
+  if (image && metadata.imageUrl) {
+    image.src = metadata.imageUrl
+    image.alt = metadata.label ?? entity.mention
+    image.style.display = "block"
+  }
+
+  if (wikidataLink) {
+    wikidataLink.href = metadata.wikidataUrl
+  }
+
+  if (wikipediaLink && metadata.wikipediaUrl) {
+    wikipediaLink.href = metadata.wikipediaUrl
+    wikipediaLink.style.display = "inline"
+  }
+}
+
+const showMetadataFallback = (card: HTMLDivElement): void => {
+  const description = card.querySelector<HTMLElement>(
+    "[data-entity-card-description]"
+  )
+
+  if (description) {
+    description.textContent = "Entity on Wikidata"
+    description.style.display = "block"
+  }
+}
+
 export const setupEntityLinkingHover = (
   root: HTMLElement,
-  entitiesById: Map<string, LinkedEntity>
+  entitiesById: Map<string, LinkedEntity>,
+  loadEntityMetadata: EntityMetadataLoader
 ): void => {
   let activeEntityId: string | null = null
   let card: HTMLDivElement | null = null
@@ -112,21 +236,53 @@ export const setupEntityLinkingHover = (
     if (activeEntityId !== entityId) {
       removeCard()
 
-      card = createCard(entity)
-      document.body.appendChild(card)
+      const currentCard = createCard(entity)
+
+      card = currentCard
+      document.body.appendChild(currentCard)
       activeEntityId = entityId
 
-      card.addEventListener("mouseenter", () => {
+      currentCard.addEventListener("mouseenter", () => {
         cancelRemoveCard()
       })
 
-      card.addEventListener("mouseleave", (event) => {
+      currentCard.addEventListener("mouseleave", (event) => {
         const nextAnnotation = getAnnotation(root, event.relatedTarget)
 
         if (nextAnnotation?.dataset.entityId === activeEntityId) return
 
         scheduleRemoveCard()
       })
+
+      if (entity.qid) {
+        loadEntityMetadata(entity.qid)
+          .then((metadata) => {
+            if (
+              card !== currentCard ||
+              activeEntityId !== entityId
+            ) {
+              return
+            }
+
+            updateCard(currentCard, entity, metadata)
+          })
+          .catch((error: unknown) => {
+            console.error(
+              "[Pipeline 2] Entity metadata failed:",
+              {
+                qid: entity.qid,
+                error
+              }
+            )
+
+            if (
+              card === currentCard &&
+              activeEntityId === entityId
+            ) {
+              showMetadataFallback(currentCard)
+            }
+          })
+      }
     }
 
     const bounds = annotation.getBoundingClientRect()

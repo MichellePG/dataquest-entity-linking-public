@@ -8,6 +8,9 @@ import { setupEntityLinkingHover } from "~entityLinking/hover"
 import type {
   EntityLinkingMessageRequest,
   EntityLinkingMessageResult,
+  EntityMetadata,
+  EntityMetadataMessageRequest,
+  EntityMetadataMessageResult,
   LinkedEntity
 } from "~types/entityLinking"
 
@@ -17,6 +20,42 @@ export const config: PlasmoCSConfig = {
     "https://www.reuters.com/*",
     "https://www.theguardian.com/*"
   ]
+}
+
+const metadataRequests = new Map<string, Promise<EntityMetadata>>()
+
+const getEntityMetadata = (qid: string): Promise<EntityMetadata> => {
+  const cachedRequest = metadataRequests.get(qid)
+
+  if (cachedRequest) {
+    return cachedRequest
+  }
+
+  const request: EntityMetadataMessageRequest = {
+    type: "entity-linking:metadata",
+    qid
+  }
+
+  const metadataRequest = chrome.runtime
+    .sendMessage<
+      EntityMetadataMessageRequest,
+      EntityMetadataMessageResult
+    >(request)
+    .then((result) => {
+      if (result.ok === true) {
+        return result.metadata
+      }
+
+      throw new Error(result.error)
+    })
+    .catch((error: unknown) => {
+      metadataRequests.delete(qid)
+      throw error
+    })
+
+  metadataRequests.set(qid, metadataRequest)
+
+  return metadataRequest
 }
 
 const paragraphs = Array.from(
@@ -71,7 +110,11 @@ if (paragraphs.length === 0) {
             )
           })
 
-        setupEntityLinkingHover(document.body, entitiesById)
+        setupEntityLinkingHover(
+          document.body,
+          entitiesById,
+          getEntityMetadata
+        )
       } else {
         console.error(`[Pipeline 2] Entity Linking failed: ${result.error}`)
       }

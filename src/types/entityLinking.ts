@@ -19,3 +19,21 @@ export interface EntityLinkingMessageRequest {
 export type EntityLinkingMessageResult =
   | { ok: true; entities: LinkedEntity[] }
   | { ok: false; error: string }
+
+export interface EntityMetadata {
+  qid: string
+  label: string | null
+  description: string | null
+  imageUrl: string | null
+  wikidataUrl: string
+  wikipediaUrl: string | null
+}
+
+export interface EntityMetadataMessageRequest {
+  type: "entity-linking:metadata"
+  qid: string
+}
+
+export type EntityMetadataMessageResult =
+  | { ok: true; metadata: EntityMetadata }
+  | { ok: false; error: string }
