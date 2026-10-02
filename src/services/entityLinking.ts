@@ -1,13 +1,43 @@
-import type { LinkResponse, LinkedEntity } from "~types/entityLinking"
+import type {
+  EntityAlternative,
+  EntityLinkingStatus,
+  LinkResponse,
+  LinkedEntity
+} from "~types/entityLinking"
 
 const ENTITY_LINKING_ENDPOINT = "http://127.0.0.1:8000/link"
-const ENTITY_LINKING_TIMEOUT_MS = 30_000
+const ENTITY_LINKING_TIMEOUT_MS = 180_000
+
+const ENTITY_LINKING_STATUSES: EntityLinkingStatus[] = [
+  "agreement",
+  "refined_only",
+  "opentapioca_only",
+  "conflict"
+]
 
 const isNullableString = (value: unknown): value is string | null =>
   value === null || typeof value === "string"
 
 const isNullableNumber = (value: unknown): value is number | null =>
   value === null || (typeof value === "number" && Number.isFinite(value))
+
+const isEntityAlternative = (value: unknown): value is EntityAlternative => {
+  if (typeof value !== "object" || value === null) return false
+
+  const alternative = value as Record<string, unknown>
+
+  return (
+    typeof alternative.source === "string" &&
+    isNullableString(alternative.qid) &&
+    isNullableNumber(alternative.confidence)
+  )
+}
+
+const isEntityLinkingStatus = (
+  value: unknown
+): value is EntityLinkingStatus =>
+  typeof value === "string" &&
+  ENTITY_LINKING_STATUSES.includes(value as EntityLinkingStatus)
 
 const isLinkedEntity = (
   value: unknown,
@@ -16,7 +46,7 @@ const isLinkedEntity = (
   if (typeof value !== "object" || value === null) return false
 
   const entity = value as Record<string, unknown>
-  const { start, end } = entity
+  const { start, end, status, alternatives } = entity
 
   return (
     typeof entity.mention === "string" &&
@@ -27,7 +57,14 @@ const isLinkedEntity = (
     (end as number) <= textLength &&
     isNullableString(entity.qid) &&
     isNullableNumber(entity.confidence) &&
-    typeof entity.source === "string"
+    typeof entity.source === "string" &&
+    (status === undefined ||
+      status === null ||
+      isEntityLinkingStatus(status)) &&
+    (alternatives === undefined ||
+      alternatives === null ||
+      (Array.isArray(alternatives) &&
+        alternatives.every(isEntityAlternative)))
   )
 }
 

@@ -96,7 +96,8 @@ if (paragraphs.length === 0) {
               start,
               end,
               entityId,
-              qid
+              qid,
+              entity.status
             )
 
             if (annotated) {

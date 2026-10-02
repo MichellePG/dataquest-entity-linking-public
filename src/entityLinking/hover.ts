@@ -33,6 +33,87 @@ const createExternalLink = (
   return link
 }
 
+const getStatusLabel = (entity: LinkedEntity): string | null => {
+  switch (entity.status) {
+    case "agreement":
+      return "ReFinED + OpenTapioca"
+    case "refined_only":
+      return "ReFinED"
+    case "opentapioca_only":
+      return "OpenTapioca"
+    case "conflict":
+      return "Conflict between providers"
+    default:
+      return null
+  }
+}
+
+const appendConflictAlternatives = (
+  card: HTMLDivElement,
+  entity: LinkedEntity
+): void => {
+  if (entity.status !== "conflict" || !entity.alternatives) return
+
+  const section = document.createElement("div")
+  section.style.marginTop = "10px"
+  section.style.paddingTop = "8px"
+  section.style.borderTop = "1px solid #eaecf0"
+
+  const heading = document.createElement("div")
+  heading.textContent = "Alternatives"
+  heading.style.fontSize = "12px"
+  heading.style.fontWeight = "600"
+  heading.style.marginBottom = "6px"
+
+  section.appendChild(heading)
+
+  entity.alternatives.forEach((alternative, index) => {
+    const row = document.createElement("div")
+    row.setAttribute("data-entity-alternative", String(index))
+    row.style.fontSize = "13px"
+    row.style.marginTop = "5px"
+
+    const source =
+      alternative.source === "refined"
+        ? "ReFinED"
+        : alternative.source === "opentapioca"
+          ? "OpenTapioca"
+          : alternative.source
+
+    if (alternative.qid) {
+      const label = document.createElement("span")
+      label.setAttribute("data-entity-alternative-label", "")
+      label.textContent = alternative.qid
+
+      const qidLink = createExternalLink(
+        alternative.qid,
+        `https://www.wikidata.org/wiki/${alternative.qid}`
+      )
+      qidLink.setAttribute("data-entity-alternative-qid", "")
+      qidLink.style.marginLeft = "5px"
+
+      const wikipediaLink = createExternalLink("Wikipedia", "#")
+      wikipediaLink.setAttribute("data-entity-alternative-wikipedia", "")
+      wikipediaLink.style.display = "none"
+      wikipediaLink.style.marginLeft = "7px"
+
+      const provider = document.createElement("span")
+      provider.textContent = ` - ${source}`
+
+      row.appendChild(label)
+      row.appendChild(qidLink)
+      row.appendChild(wikipediaLink)
+      row.appendChild(provider)
+    } else {
+      row.textContent = `No entity - ${source}`
+    }
+
+    section.appendChild(row)
+  })
+
+  card.appendChild(section)
+}
+
 const createCard = (entity: LinkedEntity): HTMLDivElement => {
   const card = document.createElement("div")
 
@@ -77,6 +158,18 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
   description.style.color = "#54595d"
 
   textContent.appendChild(title)
+
+  const statusLabel = getStatusLabel(entity)
+  if (statusLabel) {
+    const status = document.createElement("div")
+    status.textContent = statusLabel
+    status.style.marginTop = "3px"
+    status.style.fontSize = "12px"
+    status.style.fontWeight = "600"
+    status.style.color = "#72777d"
+    textContent.appendChild(status)
+  }
+
   textContent.appendChild(description)
 
   const image = document.createElement("img")
@@ -98,6 +191,8 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
   content.appendChild(textContent)
   content.appendChild(image)
   card.appendChild(content)
+
+  appendConflictAlternatives(card, entity)
 
   if (entity.qid) {
     const footer = document.createElement("div")
@@ -126,6 +221,52 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
   }
 
   return card
+}
+
+const updateConflictAlternatives = (
+  card: HTMLDivElement,
+  entity: LinkedEntity,
+  loadEntityMetadata: EntityMetadataLoader
+): void => {
+  if (entity.status !== "conflict" || !entity.alternatives) return
+
+  entity.alternatives.forEach((alternative, index) => {
+    if (!alternative.qid) return
+
+    const row = card.querySelector<HTMLElement>(
+      `[data-entity-alternative="${index}"]`
+    )
+
+    if (!row) return
+
+    const label = row.querySelector<HTMLElement>(
+      "[data-entity-alternative-label]"
+    )
+    const wikipediaLink = row.querySelector<HTMLAnchorElement>(
+      "[data-entity-alternative-wikipedia]"
+    )
+
+    loadEntityMetadata(alternative.qid)
+      .then((metadata) => {
+        if (label) {
+          label.textContent = metadata.label ?? alternative.qid
+        }
+
+        if (wikipediaLink && metadata.wikipediaUrl) {
+          wikipediaLink.href = metadata.wikipediaUrl
+          wikipediaLink.style.display = "inline"
+        }
+      })
+      .catch((error: unknown) => {
+        console.error(
+          "[Pipeline 2] Alternative metadata failed:",
+          {
+            qid: alternative.qid,
+            error
+          }
+        )
+      })
+  })
 }
 
 const updateCard = (
@@ -237,6 +378,12 @@ export const setupEntityLinkingHover = (
       removeCard()
 
       const currentCard = createCard(entity)
+
+      updateConflictAlternatives(
+        currentCard,
+        entity,
+        loadEntityMetadata
+      )
 
       card = currentCard
       document.body.appendChild(currentCard)

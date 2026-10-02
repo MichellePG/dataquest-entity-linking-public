@@ -1,3 +1,15 @@
+export interface EntityAlternative {
+  source: string
+  qid: string | null
+  confidence: number | null
+}
+
+export type EntityLinkingStatus =
+  | "agreement"
+  | "refined_only"
+  | "opentapioca_only"
+  | "conflict"
+
 export interface LinkedEntity {
   mention: string
   start: number
@@ -5,6 +17,8 @@ export interface LinkedEntity {
   qid: string | null
   confidence: number | null
   source: string
+  status?: EntityLinkingStatus | null
+  alternatives?: EntityAlternative[] | null
 }
 
 export interface LinkResponse {

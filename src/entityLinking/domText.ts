@@ -102,7 +102,8 @@ export const annotateDomTextRange = (
   start: number,
   end: number,
   entityId: string,
-  qid: string | null
+  qid: string | null,
+  status?: string | null
 ): boolean => {
   if (!getRangeFromOffsets(ranges, start, end)) return false
 
@@ -133,7 +134,8 @@ export const annotateDomTextRange = (
     annotation.dataset.entityLinking = "true"
     annotation.dataset.entityId = entityId
     if (qid) annotation.dataset.qid = qid
-    annotation.style.backgroundColor = "#2563eb"
+    annotation.style.backgroundColor =
+      status === "conflict" ? "#7e22ce" : "#2563eb"
     annotation.style.color = "#ffffff"
     annotation.style.borderRadius = "2px"
     annotation.style.cursor = "pointer"
