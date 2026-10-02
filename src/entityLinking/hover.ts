@@ -149,9 +149,12 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
 
   const description = document.createElement("div")
   description.setAttribute("data-entity-card-description", "")
-  description.textContent = entity.qid
-    ? "Loading entity details..."
-    : "Entity on Wikidata"
+  description.textContent =
+    entity.qid === null && entity.status !== "conflict"
+      ? "No Wikidata entity linked"
+      : entity.status === "conflict"
+      ? "Providers linked this mention differently"
+      : "Loading entity details..."
   description.style.marginTop = "4px"
   description.style.fontSize = "14px"
   description.style.lineHeight = "1.4"
