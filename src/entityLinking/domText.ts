@@ -134,13 +134,23 @@ export const annotateDomTextRange = (
     annotation.dataset.entityLinking = "true"
     annotation.dataset.entityId = entityId
     if (qid) annotation.dataset.qid = qid
-    annotation.style.backgroundColor =
+    const annotationColor =
       status === "conflict"
         ? "#7e22ce"
         : qid === null
           ? "#dc2626"
           : "#2563eb"
-    annotation.style.color = "#ffffff"
+
+    const annotationBackground =
+      status === "conflict"
+        ? "rgba(126, 34, 206, 0.02)"
+        : qid === null
+          ? "rgba(220, 38, 38, 0.01)"
+          : "rgba(37, 99, 235, 0.01)"
+
+    annotation.style.backgroundColor = annotationBackground
+    annotation.style.color = "inherit"
+    annotation.style.border = `2px solid ${annotationColor}`
     annotation.style.borderRadius = "2px"
     annotation.style.cursor = "pointer"
 
