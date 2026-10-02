@@ -18,7 +18,9 @@ export const config: PlasmoCSConfig = {
   matches: [
     "http://127.0.0.1:8080/entity-linking.html",
     "https://www.reuters.com/*",
-    "https://www.theguardian.com/*"
+    "https://www.theguardian.com/*",
+    "https://en.wikipedia.org/*",
+    "https://medlineplus.gov/*"
   ]
 }
 
