@@ -342,11 +342,19 @@ export const setupEntityLinkingHover = (
   let activeEntityId: string | null = null
   let card: HTMLDivElement | null = null
   let removeTimer: number | null = null
+  let switchTimer: number | null = null
 
   const cancelRemoveCard = () => {
     if (removeTimer !== null) {
       window.clearTimeout(removeTimer)
       removeTimer = null
+    }
+  }
+
+  const cancelSwitchCard = () => {
+    if (switchTimer !== null) {
+      window.clearTimeout(switchTimer)
+      switchTimer = null
     }
   }
 
@@ -365,82 +373,117 @@ export const setupEntityLinkingHover = (
     }, 150)
   }
 
+  const positionCard = (annotation: HTMLElement) => {
+    if (!card) return
+
+    const bounds = annotation.getBoundingClientRect()
+
+    card.style.left = `${window.scrollX + bounds.left}px`
+    card.style.top = `${window.scrollY + bounds.bottom + 6}px`
+  }
+
+  const showCard = (
+    annotation: HTMLElement,
+    entityId: string,
+    entity: LinkedEntity
+  ) => {
+    cancelRemoveCard()
+    cancelSwitchCard()
+
+    if (activeEntityId === entityId && card) {
+      positionCard(annotation)
+      return
+    }
+
+    removeCard()
+
+    const currentCard = createCard(entity)
+
+    updateConflictAlternatives(
+      currentCard,
+      entity,
+      loadEntityMetadata
+    )
+
+    card = currentCard
+    document.body.appendChild(currentCard)
+    activeEntityId = entityId
+
+    currentCard.addEventListener("mouseenter", () => {
+      cancelRemoveCard()
+      cancelSwitchCard()
+    })
+
+    currentCard.addEventListener("mouseleave", (event) => {
+      const nextAnnotation = getAnnotation(root, event.relatedTarget)
+
+      if (nextAnnotation?.dataset.entityId === activeEntityId) return
+
+      scheduleRemoveCard()
+    })
+
+    if (entity.qid) {
+      loadEntityMetadata(entity.qid)
+        .then((metadata) => {
+          if (
+            card !== currentCard ||
+            activeEntityId !== entityId
+          ) {
+            return
+          }
+
+          updateCard(currentCard, entity, metadata)
+        })
+        .catch((error: unknown) => {
+          console.error(
+            "[Pipeline 2] Entity metadata failed:",
+            {
+              qid: entity.qid,
+              error
+            }
+          )
+
+          if (
+            card === currentCard &&
+            activeEntityId === entityId
+          ) {
+            showMetadataFallback(currentCard)
+          }
+        })
+    }
+
+    positionCard(annotation)
+  }
+
   root.addEventListener("mouseover", (event) => {
     const annotation = getAnnotation(root, event.target)
     const entityId = annotation?.dataset.entityId
 
     if (!annotation || !entityId) return
 
-    cancelRemoveCard()
-
     const entity = entitiesById.get(entityId)
 
     if (!entity) return
 
-    if (activeEntityId !== entityId) {
-      removeCard()
+    if (
+      card &&
+      activeEntityId !== null &&
+      activeEntityId !== entityId
+    ) {
+      cancelSwitchCard()
 
-      const currentCard = createCard(entity)
+      switchTimer = window.setTimeout(() => {
+        switchTimer = null
 
-      updateConflictAlternatives(
-        currentCard,
-        entity,
-        loadEntityMetadata
-      )
+        if (!annotation.matches(":hover")) return
 
-      card = currentCard
-      document.body.appendChild(currentCard)
-      activeEntityId = entityId
+        showCard(annotation, entityId, entity)
+      }, 200)
 
-      currentCard.addEventListener("mouseenter", () => {
-        cancelRemoveCard()
-      })
-
-      currentCard.addEventListener("mouseleave", (event) => {
-        const nextAnnotation = getAnnotation(root, event.relatedTarget)
-
-        if (nextAnnotation?.dataset.entityId === activeEntityId) return
-
-        scheduleRemoveCard()
-      })
-
-      if (entity.qid) {
-        loadEntityMetadata(entity.qid)
-          .then((metadata) => {
-            if (
-              card !== currentCard ||
-              activeEntityId !== entityId
-            ) {
-              return
-            }
-
-            updateCard(currentCard, entity, metadata)
-          })
-          .catch((error: unknown) => {
-            console.error(
-              "[Pipeline 2] Entity metadata failed:",
-              {
-                qid: entity.qid,
-                error
-              }
-            )
-
-            if (
-              card === currentCard &&
-              activeEntityId === entityId
-            ) {
-              showMetadataFallback(currentCard)
-            }
-          })
-      }
+      return
     }
 
-    const bounds = annotation.getBoundingClientRect()
-
-    if (card) {
-      card.style.left = `${window.scrollX + bounds.left}px`
-      card.style.top = `${window.scrollY + bounds.bottom + 6}px`
-    }
+    showCard(annotation, entityId, entity)
   })
 
   root.addEventListener("mouseout", (event) => {
