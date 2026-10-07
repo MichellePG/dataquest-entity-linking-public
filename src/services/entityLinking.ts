@@ -5,7 +5,7 @@ import type {
   LinkedEntity
 } from "~types/entityLinking"
 
-const ENTITY_LINKING_ENDPOINT = "http://127.0.0.1:8000/link"
+const ENTITY_LINKING_ENDPOINT = "https://dataquest.dcc.uchile.cl/link"
 const ENTITY_LINKING_TIMEOUT_MS = 180_000
 
 const ENTITY_LINKING_STATUSES: EntityLinkingStatus[] = [
