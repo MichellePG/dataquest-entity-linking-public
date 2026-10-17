@@ -125,6 +125,44 @@ export const clearEntityLinkingAnnotations = (
   return annotations.length
 }
 
+const getAnnotationBackgroundStyle = (
+  element: Element
+): { neutral: string; intensity: number } => {
+  let current: Element | null = element
+
+  while (current) {
+    const background = getComputedStyle(current).backgroundColor
+
+    const match = background.match(
+      /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/
+    )
+
+    if (match) {
+      const components = match.slice(1, 4).map(Number)
+      const alpha = background.startsWith("rgba(")
+        ? Number(background.split(",").at(-1)?.replace(")", "").trim())
+        : 1
+
+      if (alpha === 1) {
+        const [red, green, blue] = components
+        const brightness =
+          0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+        const isDarkBackground = brightness < 128
+
+        return {
+          neutral: isDarkBackground ? "#ffffff" : "#000000",
+          intensity: isDarkBackground ? 25 : 8
+        }
+      }
+    }
+
+    current = current.parentElement
+  }
+
+  return { neutral: "#000000", intensity: 8 }
+}
+
 export const annotateDomTextRange = (
   ranges: DomTextRange[],
   start: number,
@@ -162,12 +200,17 @@ export const annotateDomTextRange = (
     annotation.dataset.entityLinking = "true"
     annotation.dataset.entityId = entityId
     if (qid) annotation.dataset.qid = qid
+    const parentElement = fragment.parentElement
+    const { neutral, intensity } = parentElement
+      ? getAnnotationBackgroundStyle(parentElement)
+      : { neutral: "#000000", intensity: 8 }
+
+    const isUnlinked = qid === null && status !== "conflict"
+    const color = isUnlinked ? "#dc2626" : neutral
+    const opacity = isUnlinked && intensity === 8 ? 12 : intensity
+
     const annotationBackground =
-      status === "conflict"
-        ? "color-mix(in srgb, currentColor 12%, transparent)"
-        : qid === null
-          ? "color-mix(in srgb, #dc2626 12%, transparent)"
-          : "color-mix(in srgb, currentColor 12%, transparent)"
+      `color-mix(in srgb, ${color} ${opacity}%, transparent)`
 
     annotation.style.backgroundColor = annotationBackground
     annotation.style.color = "inherit"
