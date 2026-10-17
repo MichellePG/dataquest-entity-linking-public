@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 
+import EntityLinkingPanel from "~components/EntityLinkingPanel"
 import ExternalLinks from "~components/ExternalLinks"
 import InfoCard from "~components/InfoCard"
 import LoadingSpinner from "~components/LoadingSpinner"
@@ -66,24 +67,6 @@ function Content({ currentURL }) {
       ? websiteData
       : []
 
-  if (isLoading || websiteLoading) {
-    return (
-      <div className="flex justify-center items-center h-32">
-        <LoadingSpinner />
-      </div>
-    )
-  }
-
-  if (error || websiteError) {
-    return (
-      <div className="error-message">
-        {`Failed to fetch data: ${
-          error instanceof Error ? error.message : websiteError
-        }`}
-      </div>
-    )
-  }
-
   const iri = finalData[0]?.iri
   const prop = finalData[0]?.property
 
@@ -92,7 +75,36 @@ function Content({ currentURL }) {
       <Tabs>
         <Tab label="Info">
           <div className="w-full">
-            {finalData.length > 0 && (
+            {(isLoading || websiteLoading) && (
+              <div className="flex justify-center items-center h-32">
+                <LoadingSpinner />
+              </div>
+            )}
+
+            {!isLoading && !websiteLoading &&
+              (error || websiteError) && (
+                <p className="p-4 text-red-700">
+                  Unable to retrieve page entity information.
+                </p>
+              )}
+
+            {!isLoading && !websiteLoading &&
+              !error && !websiteError &&
+              finalData.length === 0 && (
+                <div className="p-4 space-y-2">
+                  <p className="text-gray-700">
+                    No main Wikidata entity was identified for this page.
+                  </p>
+                  <p className="text-sm text-gray-600">
+                    You can still use the Entity Linking tab to
+                    identify entities mentioned in the page text.
+                  </p>
+                </div>
+              )}
+
+            {!isLoading && !websiteLoading &&
+              !error && !websiteError &&
+              finalData.length > 0 && (
               <>
                 <InfoCard iri={iri} />
                 <PropertyDisplay iri={iri} property={prop} />
@@ -110,6 +122,9 @@ function Content({ currentURL }) {
         </Tab>
         <Tab label="Similar">
           {finalData.length > 0 && <SimilarEntities iri={iri} />}
+        </Tab>
+        <Tab label="Entity Linking">
+          <EntityLinkingPanel />
         </Tab>
       </Tabs>
     </div>

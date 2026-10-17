@@ -25,6 +25,13 @@ export interface LinkResponse {
   entities: LinkedEntity[]
 }
 
+export interface EntityLinkingProgress {
+  status: "idle" | "processing" | "completed" | "error"
+  completedBatches: number
+  totalBatches: number
+  error: string | null
+}
+
 export interface EntityLinkingMessageRequest {
   type: "entity-linking:link"
   text: string

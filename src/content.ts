@@ -4,6 +4,7 @@ import {
   annotateDomTextRange,
   getDomTextMap
 } from "~entityLinking/domText"
+import { splitTextIntoBatches } from "~entityLinking/batching"
 import { setupEntityLinkingHover } from "~entityLinking/hover"
 import type {
   EntityLinkingMessageRequest,
@@ -11,6 +12,7 @@ import type {
   EntityMetadata,
   EntityMetadataMessageRequest,
   EntityMetadataMessageResult,
+  EntityLinkingProgress,
   LinkedEntity
 } from "~types/entityLinking"
 
@@ -60,69 +62,169 @@ const getEntityMetadata = (qid: string): Promise<EntityMetadata> => {
   return metadataRequest
 }
 
-const paragraphs = Array.from(
-  document.querySelectorAll<HTMLParagraphElement>("p")
-).filter((paragraph) => (paragraph.textContent ?? "").trim().length > 0)
+let isProcessing = false
+let hasProcessed = false
+let hoverInitialized = false
 
-if (paragraphs.length === 0) {
-  console.error("[Pipeline 2] Entity Linking failed: no paragraphs found")
-} else {
-  const { text } = getDomTextMap(paragraphs)
+const progress: EntityLinkingProgress = {
+  status: "idle",
+  completedBatches: 0,
+  totalBatches: 0,
+  error: null
+}
 
-  console.log(
-    `[Pipeline 2] Processing ${paragraphs.length} paragraphs (${text.length} characters)`
-  )
+const entitiesById = new Map<string, LinkedEntity>()
 
-  const request: EntityLinkingMessageRequest = {
-    type: "entity-linking:link",
-    text
+const processPage = async (): Promise<void> => {
+  if (isProcessing || hasProcessed) {
+    return
   }
 
-  chrome.runtime
-    .sendMessage<EntityLinkingMessageRequest, EntityLinkingMessageResult>(request)
-    .then((result) => {
-      if (result.ok === true) {
-        console.log("[Pipeline 2] Entity Linking result:", result.entities)
+  isProcessing = true
+  progress.status = "processing"
+  progress.completedBatches = 0
+  progress.totalBatches = 0
+  progress.error = null
 
-        const entitiesById = new Map<string, LinkedEntity>()
+  let completedBatches = 0
 
-        result.entities
-          .map((entity, index) => ({ entity, index }))
-          .sort((a, b) => b.entity.start - a.entity.start)
-          .forEach(({ entity, index }) => {
-            const { mention, start, end, qid } = entity
-            const entityId = `entity-${index}-${start}-${end}`
-            const currentRanges = getDomTextMap(paragraphs).ranges
-            const annotated = annotateDomTextRange(
-              currentRanges,
-              start,
-              end,
-              entityId,
-              qid,
-              entity.status
-            )
+  try {
+    const paragraphs = Array.from(
+      document.querySelectorAll<HTMLParagraphElement>("p")
+    ).filter((paragraph) => (paragraph.textContent ?? "").trim().length > 0)
 
-            if (annotated) {
-              entitiesById.set(entityId, entity)
-              return
-            }
+    if (paragraphs.length === 0) {
+      throw new Error("No paragraphs found on this page")
+    }
 
+    const { text } = getDomTextMap(paragraphs)
+    const batches = splitTextIntoBatches(
+      paragraphs.map((paragraph) => paragraph.textContent ?? ""),
+      7500
+    )
+
+    progress.totalBatches = batches.length
+
+    console.log(
+      `[Pipeline 2] Processing ${paragraphs.length} paragraphs ` +
+        `(${text.length} characters) in ${batches.length} batches`
+    )
+
+    if (!hoverInitialized) {
+      setupEntityLinkingHover(document.body, entitiesById, getEntityMetadata)
+      hoverInitialized = true
+    }
+
+    for (const [batchIndex, batch] of batches.entries()) {
+      console.log(
+        `[Pipeline 2] Batch ${batchIndex + 1}/${batches.length}: ` +
+          `${batch.text.length} characters`
+      )
+
+      const request: EntityLinkingMessageRequest = {
+        type: "entity-linking:link",
+        text: batch.text
+      }
+
+      const result = await chrome.runtime.sendMessage<
+        EntityLinkingMessageRequest,
+        EntityLinkingMessageResult
+      >(request)
+
+      if (result.ok !== true) {
+        throw new Error(result.error)
+      }
+
+      const globalEntities: LinkedEntity[] = result.entities.map(
+        (entity) => ({
+          ...entity,
+          start: batch.start + entity.start,
+          end: batch.start + entity.end
+        })
+      )
+
+      globalEntities
+        .map((entity, index) => ({ entity, index }))
+        .sort((a, b) => b.entity.start - a.entity.start)
+        .forEach(({ entity, index }) => {
+          const { mention, start, end, qid } = entity
+          const entityId =
+            `entity-${batchIndex}-${index}-${start}-${end}`
+
+          const currentRanges = getDomTextMap(paragraphs).ranges
+          const annotated = annotateDomTextRange(
+            currentRanges,
+            start,
+            end,
+            entityId,
+            qid,
+            entity.status
+          )
+
+          if (annotated) {
+            entitiesById.set(entityId, entity)
+          } else {
             console.error(
-              "[Pipeline 2] Entity Linking DOM annotation could not be created:",
+              "[Pipeline 2] Entity Linking DOM annotation " +
+                "could not be created:",
               { mention, start, end }
             )
-          })
+          }
+        })
 
-        setupEntityLinkingHover(
-          document.body,
-          entitiesById,
-          getEntityMetadata
-        )
-      } else {
-        console.error(`[Pipeline 2] Entity Linking failed: ${result.error}`)
-      }
-    })
-    .catch((error: unknown) => {
-      console.error("[Pipeline 2] Entity Linking failed:", error)
-    })
+      completedBatches += 1
+      progress.completedBatches = completedBatches
+
+      console.log(
+        `[Pipeline 2] Completed batch ${completedBatches}/${batches.length} ` +
+          `(${globalEntities.length} entities)`
+      )
+    }
+
+    hasProcessed = true
+    progress.status = "completed"
+
+    console.log(
+      `[Pipeline 2] Processing completed: ${completedBatches} batches`
+    )
+  } catch (error: unknown) {
+    progress.status = "error"
+    progress.error =
+      error instanceof Error ? error.message : "Unknown processing error"
+
+    console.error(
+      `[Pipeline 2] Processing failed after ${completedBatches} batches:`,
+      error
+    )
+
+    if (completedBatches > 0) {
+      hasProcessed = true
+      console.warn(
+        "[Pipeline 2] Partial annotations retained; " +
+          "reload the page before retrying"
+      )
+    }
+  } finally {
+    isProcessing = false
+  }
 }
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === "entity-linking:get-status") {
+    sendResponse({ ...progress })
+    return false
+  }
+
+  if (message?.type !== "entity-linking:process-page") {
+    return false
+  }
+
+  if (isProcessing || hasProcessed) {
+    sendResponse({ ok: false, error: "Page already processing or processed" })
+    return false
+  }
+
+  processPage()
+  sendResponse({ ok: true })
+  return false
+})
