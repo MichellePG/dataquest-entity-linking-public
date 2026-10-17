@@ -2,10 +2,14 @@ import type { PlasmoCSConfig } from "plasmo"
 
 import {
   annotateDomTextRange,
+  clearEntityLinkingAnnotations,
   getDomTextMap
 } from "~entityLinking/domText"
 import { splitTextIntoBatches } from "~entityLinking/batching"
-import { setupEntityLinkingHover } from "~entityLinking/hover"
+import {
+  setupEntityLinkingHover,
+  type EntityLinkingHoverController
+} from "~entityLinking/hover"
 import type {
   EntityLinkingMessageRequest,
   EntityLinkingMessageResult,
@@ -65,7 +69,7 @@ const getEntityMetadata = (qid: string): Promise<EntityMetadata> => {
 
 let isProcessing = false
 let hasProcessed = false
-let hoverInitialized = false
+let hoverController: EntityLinkingHoverController | null = null
 
 const progress: EntityLinkingProgress = {
   status: "idle",
@@ -77,23 +81,40 @@ const progress: EntityLinkingProgress = {
 
 const entitiesById = new Map<string, LinkedEntity>()
 
+const clearPreviousAnnotations = (): number => {
+  hoverController?.clear()
+
+  const removed = clearEntityLinkingAnnotations(document.body)
+  entitiesById.clear()
+
+  console.log(
+    `[Pipeline 2] Cleared ${removed} previous annotation spans`
+  )
+
+  return removed
+}
+
 const processPage = async (
   provider: EntityLinkingProvider
 ): Promise<void> => {
-  if (isProcessing || hasProcessed) {
+  if (isProcessing) {
     return
   }
 
   isProcessing = true
-  progress.status = "processing"
-  progress.completedBatches = 0
-  progress.totalBatches = 0
-  progress.error = null
-  progress.provider = provider
-
   let completedBatches = 0
 
   try {
+    if (hasProcessed || entitiesById.size > 0) {
+      clearPreviousAnnotations()
+      hasProcessed = false
+    }
+
+    progress.status = "processing"
+    progress.completedBatches = 0
+    progress.totalBatches = 0
+    progress.error = null
+    progress.provider = provider
     const paragraphs = Array.from(
       document.querySelectorAll<HTMLParagraphElement>("p")
     ).filter((paragraph) => (paragraph.textContent ?? "").trim().length > 0)
@@ -115,9 +136,12 @@ const processPage = async (
         `(${text.length} characters) in ${batches.length} batches`
     )
 
-    if (!hoverInitialized) {
-      setupEntityLinkingHover(document.body, entitiesById, getEntityMetadata)
-      hoverInitialized = true
+    if (!hoverController) {
+      hoverController = setupEntityLinkingHover(
+        document.body,
+        entitiesById,
+        getEntityMetadata
+      )
     }
 
     for (const [batchIndex, batch] of batches.entries()) {
@@ -207,7 +231,7 @@ const processPage = async (
       hasProcessed = true
       console.warn(
         "[Pipeline 2] Partial annotations retained; " +
-          "reload the page before retrying"
+          "retry processing to replace them"
       )
     }
   } finally {
@@ -225,8 +249,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return false
   }
 
-  if (isProcessing || hasProcessed) {
-    sendResponse({ ok: false, error: "Page already processing or processed" })
+  if (isProcessing) {
+    sendResponse({ ok: false, error: "Page is already processing" })
     return false
   }
 

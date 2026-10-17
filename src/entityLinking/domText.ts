@@ -97,6 +97,34 @@ export const getRangeFromOffsets = (
   }
 }
 
+export const clearEntityLinkingAnnotations = (
+  root: ParentNode
+): number => {
+  const annotations = Array.from(
+    root.querySelectorAll<HTMLElement>('span[data-entity-linking="true"]')
+  )
+
+  const affectedParents = new Set<Node>()
+
+  for (const annotation of annotations) {
+    const parent = annotation.parentNode
+    if (!parent) continue
+
+    while (annotation.firstChild) {
+      parent.insertBefore(annotation.firstChild, annotation)
+    }
+
+    parent.removeChild(annotation)
+    affectedParents.add(parent)
+  }
+
+  for (const parent of affectedParents) {
+    parent.normalize()
+  }
+
+  return annotations.length
+}
+
 export const annotateDomTextRange = (
   ranges: DomTextRange[],
   start: number,

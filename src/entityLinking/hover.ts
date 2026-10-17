@@ -334,11 +334,15 @@ const showMetadataFallback = (card: HTMLDivElement): void => {
   }
 }
 
+export type EntityLinkingHoverController = {
+  clear: () => void
+}
+
 export const setupEntityLinkingHover = (
   root: HTMLElement,
   entitiesById: Map<string, LinkedEntity>,
   loadEntityMetadata: EntityMetadataLoader
-): void => {
+): EntityLinkingHoverController => {
   let activeEntityId: string | null = null
   let card: HTMLDivElement | null = null
   let removeTimer: number | null = null
@@ -508,4 +512,11 @@ export const setupEntityLinkingHover = (
 
     scheduleRemoveCard()
   })
+
+  return {
+    clear: () => {
+      cancelSwitchCard()
+      removeCard()
+    }
+  }
 }

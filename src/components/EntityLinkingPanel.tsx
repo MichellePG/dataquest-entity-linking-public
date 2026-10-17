@@ -104,10 +104,13 @@ const EntityLinkingPanel = () => {
         )
       }
 
-      setProgress((previous) => ({
-        ...previous,
+      setProgress({
+        status: "processing",
+        completedBatches: 0,
+        totalBatches: 0,
+        error: null,
         provider: selectedProvider
-      }))
+      })
       setState("processing")
     } catch (err: unknown) {
       setError(
@@ -117,12 +120,11 @@ const EntityLinkingPanel = () => {
     }
   }
 
-  const isBusy = state === "checking" || state === "starting" ||
-    state === "processing"
-  const isFinished = state === "completed"
   const hasPartialResults = progress.completedBatches > 0
-  const canProcess = state === "idle" ||
-    (state === "error" && !hasPartialResults)
+  const canProcess =
+    state === "idle" ||
+    state === "completed" ||
+    state === "error"
 
   const percentage = progress.totalBatches > 0
     ? Math.round(
@@ -167,7 +169,7 @@ const EntityLinkingPanel = () => {
       <button
         type="button"
         onClick={processPage}
-        disabled={!canProcess || isBusy || isFinished}
+        disabled={!canProcess}
         className="w-full rounded-lg bg-wikidata-blue px-4 py-2 text-white disabled:opacity-50">
         {state === "checking"
           ? "Checking page..."
@@ -176,8 +178,10 @@ const EntityLinkingPanel = () => {
             : state === "processing"
               ? "Processing..."
               : state === "completed"
-                ? "Processing completed"
-                : "Process page"}
+                ? "Reprocess page"
+                : state === "error"
+                  ? "Retry processing"
+                  : "Process page"}
       </button>
 
       {state === "processing" && (
