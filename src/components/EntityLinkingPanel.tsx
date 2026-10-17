@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react"
 
-import type { EntityLinkingProgress } from "~types/entityLinking"
+import type {
+  EntityLinkingProgress,
+  EntityLinkingProvider
+} from "~types/entityLinking"
 
 type PanelState = EntityLinkingProgress["status"] | "checking" | "starting" | "unavailable"
 
@@ -8,13 +11,16 @@ const initialProgress: EntityLinkingProgress = {
   status: "idle",
   completedBatches: 0,
   totalBatches: 0,
-  error: null
+  error: null,
+  provider: null
 }
 
 const EntityLinkingPanel = () => {
   const [state, setState] = useState<PanelState>("checking")
   const [progress, setProgress] = useState<EntityLinkingProgress>(initialProgress)
   const [error, setError] = useState("")
+  const [selectedProvider, setSelectedProvider] =
+    useState<EntityLinkingProvider>("combined")
 
   useEffect(() => {
     let active = true
@@ -47,6 +53,10 @@ const EntityLinkingPanel = () => {
         setProgress(result)
         setState(result.status)
         setError(result.error ?? "")
+
+        if (result.provider !== null) {
+          setSelectedProvider(result.provider)
+        }
       } catch (err: unknown) {
         if (!active) return
 
@@ -84,7 +94,8 @@ const EntityLinkingPanel = () => {
       }
 
       const response = await chrome.tabs.sendMessage(tab.id, {
-        type: "entity-linking:process-page"
+        type: "entity-linking:process-page",
+        provider: selectedProvider
       })
 
       if (response?.ok !== true) {
@@ -93,6 +104,10 @@ const EntityLinkingPanel = () => {
         )
       }
 
+      setProgress((previous) => ({
+        ...previous,
+        provider: selectedProvider
+      }))
       setState("processing")
     } catch (err: unknown) {
       setError(
@@ -127,6 +142,26 @@ const EntityLinkingPanel = () => {
       <div className="rounded-lg bg-gray-100 p-3 text-sm text-gray-700">
         Text from this page will be sent to the DataQuest server for
         analysis. Processing starts only when you select Process page.
+      </div>
+
+      <div className="space-y-2">
+        <label
+          htmlFor="entity-linking-provider"
+          className="block text-sm font-medium text-gray-700">
+          Provider
+        </label>
+        <select
+          id="entity-linking-provider"
+          value={selectedProvider}
+          onChange={(event) =>
+            setSelectedProvider(event.target.value as EntityLinkingProvider)
+          }
+          disabled={!canProcess}
+          className="w-full rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900 disabled:opacity-50">
+          <option value="combined">Combined (ReFinED + OpenTapioca)</option>
+          <option value="refined">ReFinED</option>
+          <option value="opentapioca">OpenTapioca</option>
+        </select>
       </div>
 
       <button

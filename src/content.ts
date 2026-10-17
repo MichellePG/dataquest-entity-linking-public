@@ -13,6 +13,7 @@ import type {
   EntityMetadataMessageRequest,
   EntityMetadataMessageResult,
   EntityLinkingProgress,
+  EntityLinkingProvider,
   LinkedEntity
 } from "~types/entityLinking"
 
@@ -70,12 +71,15 @@ const progress: EntityLinkingProgress = {
   status: "idle",
   completedBatches: 0,
   totalBatches: 0,
-  error: null
+  error: null,
+  provider: null
 }
 
 const entitiesById = new Map<string, LinkedEntity>()
 
-const processPage = async (): Promise<void> => {
+const processPage = async (
+  provider: EntityLinkingProvider
+): Promise<void> => {
   if (isProcessing || hasProcessed) {
     return
   }
@@ -85,6 +89,7 @@ const processPage = async (): Promise<void> => {
   progress.completedBatches = 0
   progress.totalBatches = 0
   progress.error = null
+  progress.provider = provider
 
   let completedBatches = 0
 
@@ -123,7 +128,8 @@ const processPage = async (): Promise<void> => {
 
       const request: EntityLinkingMessageRequest = {
         type: "entity-linking:link",
-        text: batch.text
+        text: batch.text,
+        provider
       }
 
       const result = await chrome.runtime.sendMessage<
@@ -224,7 +230,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return false
   }
 
-  processPage()
+  const provider = message.provider ?? "combined"
+
+  if (!["refined", "opentapioca", "combined"].includes(provider)) {
+    sendResponse({ ok: false, error: "Invalid Entity Linking provider" })
+    return false
+  }
+
+  processPage(provider as EntityLinkingProvider)
   sendResponse({ ok: true })
   return false
 })

@@ -25,16 +25,20 @@ export interface LinkResponse {
   entities: LinkedEntity[]
 }
 
+export type EntityLinkingProvider = "refined" | "opentapioca" | "combined"
+
 export interface EntityLinkingProgress {
   status: "idle" | "processing" | "completed" | "error"
   completedBatches: number
   totalBatches: number
   error: string | null
+  provider: EntityLinkingProvider | null
 }
 
 export interface EntityLinkingMessageRequest {
   type: "entity-linking:link"
   text: string
+  provider: EntityLinkingProvider
 }
 
 export type EntityLinkingMessageResult =

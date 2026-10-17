@@ -1,5 +1,6 @@
 import type {
   EntityAlternative,
+  EntityLinkingProvider,
   EntityLinkingStatus,
   LinkResponse,
   LinkedEntity
@@ -86,7 +87,10 @@ const parseLinkResponse = (value: unknown, textLength: number): LinkResponse => 
 
 let requestSequence = 0
 
-export const linkText = async (text: string): Promise<LinkResponse> => {
+export const linkText = async (
+  text: string,
+  provider: EntityLinkingProvider = "combined"
+): Promise<LinkResponse> => {
   const requestId = ++requestSequence
   const startedAt = performance.now()
   const controller = new AbortController()
@@ -97,7 +101,10 @@ export const linkText = async (text: string): Promise<LinkResponse> => {
   )
 
   try {
-    const response = await fetch(ENTITY_LINKING_ENDPOINT, {
+    const url = new URL(ENTITY_LINKING_ENDPOINT)
+    url.searchParams.set("provider", provider)
+
+    const response = await fetch(url.toString(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text }),

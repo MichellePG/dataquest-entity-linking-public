@@ -36,7 +36,7 @@ chrome.runtime.onMessage.addListener(
       return false
     }
 
-    linkText(message.text)
+    linkText(message.text, message.provider)
       .then(({ entities }) => sendResponse({ ok: true, entities }))
       .catch((error: unknown) => {
         const message = error instanceof Error ? error.message : "Unknown error"
