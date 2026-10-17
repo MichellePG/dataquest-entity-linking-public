@@ -84,9 +84,17 @@ const parseLinkResponse = (value: unknown, textLength: number): LinkResponse => 
   return { entities }
 }
 
+let requestSequence = 0
+
 export const linkText = async (text: string): Promise<LinkResponse> => {
+  const requestId = ++requestSequence
+  const startedAt = performance.now()
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), ENTITY_LINKING_TIMEOUT_MS)
+
+  console.log(
+    `[Pipeline 2 HTTP] Request ${requestId} started (${text.length} characters)`
+  )
 
   try {
     const response = await fetch(ENTITY_LINKING_ENDPOINT, {
@@ -96,17 +104,37 @@ export const linkText = async (text: string): Promise<LinkResponse> => {
       signal: controller.signal
     })
 
+    console.log(
+      `[Pipeline 2 HTTP] Request ${requestId}: HTTP ${response.status} ` +
+        `after ${((performance.now() - startedAt) / 1000).toFixed(2)}s`
+    )
+
     if (!response.ok) {
       throw new Error(`Entity Linking backend returned HTTP ${response.status}`)
     }
 
     return parseLinkResponse(await response.json(), text.length)
-  } catch (error) {
+  } catch (error: unknown) {
+    const name = error instanceof Error ? error.name : typeof error
+    const message = error instanceof Error ? error.message : String(error)
+
+    console.error(
+      `[Pipeline 2 HTTP] Request ${requestId} failed ` +
+        `after ${((performance.now() - startedAt) / 1000).toFixed(2)}s:`,
+      { name, message }
+    )
+
     if (error instanceof DOMException && error.name === "AbortError") {
       throw new Error("Entity Linking request timed out")
     }
+
     throw error
   } finally {
     clearTimeout(timeout)
+
+    console.log(
+      `[Pipeline 2 HTTP] Request ${requestId} finished ` +
+        `after ${((performance.now() - startedAt) / 1000).toFixed(2)}s`
+    )
   }
 }
