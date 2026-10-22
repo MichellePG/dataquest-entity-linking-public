@@ -13,4 +13,5 @@ export interface TabProps {
 
 export interface TabsProps {
   children: React.ReactElement<TabProps>[]
+  preferredTab?: string
 }

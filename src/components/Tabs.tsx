@@ -1,11 +1,23 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { type TabsProps } from "~types/types"
 
-const Tabs = ({ children }: TabsProps) => {
-  const [activeTab, setActiveTab] = useState(children[0].props.label)
+const Tabs = ({ children, preferredTab }: TabsProps) => {
+  const [activeTab, setActiveTab] = useState(
+    preferredTab ?? children[0].props.label
+  )
+  const [manuallySelected, setManuallySelected] = useState(false)
 
-  const handleClick = (label: string) => setActiveTab(label)
+  useEffect(() => {
+    if (!manuallySelected && preferredTab) {
+      setActiveTab(preferredTab)
+    }
+  }, [preferredTab, manuallySelected])
+
+  const handleClick = (label: string) => {
+    setManuallySelected(true)
+    setActiveTab(label)
+  }
 
   return (
     <div className="w-full">
