@@ -5,7 +5,11 @@ import type {
   EntityLinkingProvider
 } from "~types/entityLinking"
 
-type PanelState = EntityLinkingProgress["status"] | "checking" | "starting" | "unavailable"
+type PanelState =
+  | EntityLinkingProgress["status"]
+  | "checking"
+  | "starting"
+  | "unavailable"
 
 const initialProgress: EntityLinkingProgress = {
   status: "idle",
@@ -17,10 +21,13 @@ const initialProgress: EntityLinkingProgress = {
 
 const EntityLinkingPanel = () => {
   const [state, setState] = useState<PanelState>("checking")
-  const [progress, setProgress] = useState<EntityLinkingProgress>(initialProgress)
+  const [progress, setProgress] =
+    useState<EntityLinkingProgress>(initialProgress)
   const [error, setError] = useState("")
   const [selectedProvider, setSelectedProvider] =
     useState<EntityLinkingProvider>("combined")
+
+  const [advancedOptionsOpen, setAdvancedOptionsOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -122,48 +129,80 @@ const EntityLinkingPanel = () => {
 
   const hasPartialResults = progress.completedBatches > 0
   const canProcess =
-    state === "idle" ||
-    state === "completed" ||
-    state === "error"
+    state === "idle" || state === "completed" || state === "error"
 
-  const percentage = progress.totalBatches > 0
-    ? Math.round(
-        (progress.completedBatches / progress.totalBatches) * 100
-      )
-    : 0
+  const percentage =
+    progress.totalBatches > 0
+      ? Math.round((progress.completedBatches / progress.totalBatches) * 100)
+      : 0
 
   return (
     <div className="w-full p-4 space-y-4">
       <h2 className="text-lg font-semibold">Entity Linking</h2>
 
       <p className="text-sm text-gray-700">
-        Identify entities mentioned in this page and explore their
-        Wikidata information through inline annotations.
+        Identify entities mentioned in this page and explore their Wikidata
+        information through inline annotations.
       </p>
 
       <div className="rounded-lg bg-gray-100 p-3 text-sm text-gray-700">
-        Text from this page will be sent to the DataQuest server for
-        analysis. Processing starts only when you select Process page.
+        Text from this page will be sent to the DataQuest server for analysis.
+        Processing starts only when you select Process page.
       </div>
 
-      <div className="space-y-2">
-        <label
-          htmlFor="entity-linking-provider"
-          className="block text-sm font-medium text-gray-700">
-          Provider
-        </label>
-        <select
-          id="entity-linking-provider"
-          value={selectedProvider}
-          onChange={(event) =>
-            setSelectedProvider(event.target.value as EntityLinkingProvider)
-          }
-          disabled={!canProcess}
-          className="w-full rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900 disabled:opacity-50">
-          <option value="combined">Combined (ReFinED + OpenTapioca)</option>
-          <option value="refined">ReFinED</option>
-          <option value="opentapioca">OpenTapioca</option>
-        </select>
+      <div className="rounded-lg border border-gray-300">
+        <button
+          type="button"
+          onClick={() => setAdvancedOptionsOpen((open) => !open)}
+          aria-expanded={advancedOptionsOpen}
+          aria-controls="entity-linking-advanced-options"
+          className="flex w-full items-center justify-between gap-3 rounded-lg p-3 text-left">
+          <div>
+            <p className="text-sm font-medium text-gray-900">
+              Advanced options
+            </p>
+            <p className="text-xs text-gray-600">
+              Provider:{" "}
+              {selectedProvider === "combined"
+                ? "Combined"
+                : selectedProvider === "refined"
+                ? "ReFinED"
+                : "OpenTapioca"}
+            </p>
+          </div>
+          <span aria-hidden="true" className="text-gray-600">
+            {advancedOptionsOpen ? "▲" : "▼"}
+          </span>
+        </button>
+        {advancedOptionsOpen && (
+          <div
+            id="entity-linking-advanced-options"
+            className="border-t border-gray-200 p-3">
+            <div className="space-y-2">
+              <label
+                htmlFor="entity-linking-provider"
+                className="block text-sm font-medium text-gray-700">
+                Provider
+              </label>
+              <select
+                id="entity-linking-provider"
+                value={selectedProvider}
+                onChange={(event) =>
+                  setSelectedProvider(
+                    event.target.value as EntityLinkingProvider
+                  )
+                }
+                disabled={!canProcess}
+                className="w-full rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900 disabled:opacity-50">
+                <option value="combined">
+                  Combined (ReFinED + OpenTapioca)
+                </option>
+                <option value="refined">ReFinED</option>
+                <option value="opentapioca">OpenTapioca</option>
+              </select>
+            </div>
+          </div>
+        )}
       </div>
 
       <button
@@ -174,14 +213,14 @@ const EntityLinkingPanel = () => {
         {state === "checking"
           ? "Checking page..."
           : state === "starting"
-            ? "Starting..."
-            : state === "processing"
-              ? "Processing..."
-              : state === "completed"
-                ? "Reprocess page"
-                : state === "error"
-                  ? "Retry processing"
-                  : "Process page"}
+          ? "Starting..."
+          : state === "processing"
+          ? "Processing..."
+          : state === "completed"
+          ? "Reprocess page"
+          : state === "error"
+          ? "Retry processing"
+          : "Process page"}
       </button>
 
       {state === "processing" && (
@@ -210,8 +249,8 @@ const EntityLinkingPanel = () => {
 
       {state === "completed" && (
         <p className="text-sm text-gray-700" role="status">
-          Processing completed: {progress.completedBatches} batches.
-          Explore the annotations on the page.
+          Processing completed: {progress.completedBatches} batches. Explore the
+          annotations on the page.
         </p>
       )}
 
@@ -221,8 +260,8 @@ const EntityLinkingPanel = () => {
           {hasPartialResults && (
             <p className="text-sm text-gray-700">
               {progress.completedBatches} of {progress.totalBatches} batches
-              completed. Reload the page before retrying to avoid
-              duplicate annotations.
+              completed. Reload the page before retrying to avoid duplicate
+              annotations.
             </p>
           )}
         </div>
