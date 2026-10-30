@@ -95,7 +95,8 @@ const clearPreviousAnnotations = (): number => {
 }
 
 const processPage = async (
-  provider: EntityLinkingProvider
+  provider: EntityLinkingProvider,
+  batchSize: number
 ): Promise<void> => {
   if (isProcessing) {
     return
@@ -126,7 +127,7 @@ const processPage = async (
     const { text } = getDomTextMap(paragraphs)
     const batches = splitTextIntoBatches(
       paragraphs.map((paragraph) => paragraph.textContent ?? ""),
-      7500
+      batchSize
     )
 
     progress.totalBatches = batches.length
@@ -261,7 +262,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return false
   }
 
-  processPage(provider as EntityLinkingProvider)
+  const batchSize = message.batchSize ?? 7500
+  const allowedBatchSizes = [2500, 5000, 7500, 8000]
+
+  if (!allowedBatchSizes.includes(batchSize)) {
+    sendResponse({ ok: false, error: "Invalid batch size" })
+    return false
+  }
+
+  processPage(provider as EntityLinkingProvider, batchSize)
   sendResponse({ ok: true })
   return false
 })

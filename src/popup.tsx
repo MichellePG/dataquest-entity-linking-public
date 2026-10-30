@@ -75,7 +75,7 @@ function Content({ currentURL }) {
   const hasMainEntity = finalData.length > 0
 
   const preferredTab =
-    !isSearching && !hasMainEntity ? "Entity Linking" : "Info"
+    !isSearching && !hasMainEntity ? "Annotations" : "Info"
 
   return (
     <div className="w-full">
@@ -104,7 +104,7 @@ function Content({ currentURL }) {
                     No main Wikidata entity was identified for this page.
                   </p>
                   <p className="text-sm text-gray-600">
-                    You can still use the Entity Linking tab to identify
+                    You can still use the Annotations tab to identify
                     entities mentioned in the page text.
                   </p>
                 </div>
@@ -145,7 +145,7 @@ function Content({ currentURL }) {
             </p>
           )}
         </Tab>
-        <Tab label="Entity Linking">
+        <Tab label="Annotations">
           <EntityLinkingPanel />
         </Tab>
       </Tabs>

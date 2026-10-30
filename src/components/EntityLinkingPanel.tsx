@@ -27,6 +27,7 @@ const EntityLinkingPanel = () => {
   const [selectedProvider, setSelectedProvider] =
     useState<EntityLinkingProvider>("combined")
 
+  const [selectedBatchSize, setSelectedBatchSize] = useState(7500)
   const [advancedOptionsOpen, setAdvancedOptionsOpen] = useState(false)
 
   useEffect(() => {
@@ -69,7 +70,7 @@ const EntityLinkingPanel = () => {
 
         setState("unavailable")
         setError(
-          "Entity Linking is not available on this page. " +
+          "Annotations are not available on this page. " +
             "Try a supported article and reload it."
         )
       }
@@ -102,7 +103,8 @@ const EntityLinkingPanel = () => {
 
       const response = await chrome.tabs.sendMessage(tab.id, {
         type: "entity-linking:process-page",
-        provider: selectedProvider
+        provider: selectedProvider,
+        batchSize: selectedBatchSize
       })
 
       if (response?.ok !== true) {
@@ -121,7 +123,7 @@ const EntityLinkingPanel = () => {
       setState("processing")
     } catch (err: unknown) {
       setError(
-        err instanceof Error ? err.message : "Could not start Entity Linking."
+        err instanceof Error ? err.message : "Could not start annotations."
       )
       setState("error")
     }
@@ -138,11 +140,11 @@ const EntityLinkingPanel = () => {
 
   return (
     <div className="w-full p-4 space-y-4">
-      <h2 className="text-lg font-semibold">Entity Linking</h2>
+      <h2 className="text-lg font-semibold">Annotations</h2>
 
       <p className="text-sm text-gray-700">
-        Identify entities mentioned in this page and explore their Wikidata
-        information through inline annotations.
+        Highlight entities mentioned in this page and explore their Wikidata
+        information by hovering over the annotations.
       </p>
 
       <div className="rounded-lg bg-gray-100 p-3 text-sm text-gray-700">
@@ -200,6 +202,31 @@ const EntityLinkingPanel = () => {
                 <option value="refined">ReFinED</option>
                 <option value="opentapioca">OpenTapioca</option>
               </select>
+            </div>
+
+            <div className="mt-4 space-y-2">
+              <label
+                htmlFor="entity-linking-batch-size"
+                className="block text-sm font-medium text-gray-700">
+                Batch size
+              </label>
+              <select
+                id="entity-linking-batch-size"
+                value={selectedBatchSize}
+                onChange={(event) =>
+                  setSelectedBatchSize(Number(event.target.value))
+                }
+                disabled={!canProcess}
+                className="w-full rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900 disabled:opacity-50">
+                <option value={2500}>2,500 characters</option>
+                <option value={5000}>5,000 characters</option>
+                <option value={7500}>7,500 characters (default)</option>
+                <option value={8000}>8,000 characters</option>
+              </select>
+              <p className="text-xs text-gray-600">
+                Target characters per batch. Paragraphs are kept intact,
+                so individual batches may exceed this value.
+              </p>
             </div>
           </div>
         )}
