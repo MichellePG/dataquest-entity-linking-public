@@ -5,6 +5,8 @@ import type {
   EntityLinkingProvider
 } from "~types/entityLinking"
 
+const PRIVACY_CONSENT_KEY = "dataquestAnnotationsConsentV1"
+
 type PanelState =
   | EntityLinkingProgress["status"]
   | "checking"
@@ -29,6 +31,9 @@ const EntityLinkingPanel = () => {
 
   const [selectedBatchSize, setSelectedBatchSize] = useState(7500)
   const [advancedOptionsOpen, setAdvancedOptionsOpen] = useState(false)
+  const [privacyDetailsOpen, setPrivacyDetailsOpen] = useState(false)
+  const [privacyPromptOpen, setPrivacyPromptOpen] = useState(false)
+  const [checkingConsent, setCheckingConsent] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -129,6 +134,55 @@ const EntityLinkingPanel = () => {
     }
   }
 
+  const handleProcessClick = async () => {
+    if (checkingConsent) return
+
+    setCheckingConsent(true)
+
+    try {
+      const stored = await chrome.storage.local.get(PRIVACY_CONSENT_KEY)
+
+      if (stored[PRIVACY_CONSENT_KEY] === true) {
+        await processPage()
+      } else {
+        setPrivacyPromptOpen(true)
+      }
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not check privacy preferences."
+      )
+      setState("error")
+    } finally {
+      setCheckingConsent(false)
+    }
+  }
+
+  const confirmAndProcess = async () => {
+    if (checkingConsent) return
+
+    setCheckingConsent(true)
+
+    try {
+      await chrome.storage.local.set({
+        [PRIVACY_CONSENT_KEY]: true
+      })
+
+      setPrivacyPromptOpen(false)
+      await processPage()
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not save privacy preferences."
+      )
+      setState("error")
+    } finally {
+      setCheckingConsent(false)
+    }
+  }
+
   const hasPartialResults = progress.completedBatches > 0
   const canProcess =
     state === "idle" || state === "completed" || state === "error"
@@ -147,10 +201,84 @@ const EntityLinkingPanel = () => {
         information by hovering over the annotations.
       </p>
 
-      <div className="rounded-lg bg-gray-100 p-3 text-sm text-gray-700">
-        Text from this page will be sent to the DataQuest server for analysis.
-        Processing starts only when you select Process page.
+      <div>
+        <button
+          type="button"
+          onClick={() => setPrivacyDetailsOpen((open) => !open)}
+          aria-expanded={privacyDetailsOpen}
+          aria-controls="annotations-privacy-details"
+          className="text-sm text-wikidata-blue underline">
+          ⓘ Privacy information
+        </button>
+
+        {privacyDetailsOpen && (
+          <div
+            id="annotations-privacy-details"
+            className="mt-2 rounded-lg bg-gray-100 p-3 text-sm text-gray-700 space-y-2">
+            <p>
+              DataQuest sends text extracted from this page's paragraphs
+              to a university-operated server for entity recognition.
+              The text may include content outside the main article.
+            </p>
+            <p>
+              Paragraphs may contain private or sensitive information.
+              Only process pages whose text you are comfortable sending
+              for analysis.
+            </p>
+            <p>
+              Processing is initiated by you. The server infrastructure
+              may retain request logs.
+            </p>
+          </div>
+        )}
       </div>
+
+      {privacyPromptOpen && (
+        <div
+          className="rounded-lg border border-gray-300 bg-white p-4 space-y-3"
+          role="dialog"
+          aria-labelledby="annotations-consent-title">
+          <h3
+            id="annotations-consent-title"
+            className="text-base font-semibold text-gray-900">
+            Before you annotate a page
+          </h3>
+
+          <p className="text-sm text-gray-700">
+            DataQuest will send text extracted from paragraphs on this
+            webpage to a university-operated server for analysis and
+            identification of Wikidata entities.
+          </p>
+
+          <p className="text-sm text-gray-700">
+            This may include private or sensitive information, as well
+            as text outside the main article. Only continue if you are
+            comfortable sharing the page's paragraph text.
+          </p>
+
+          <p className="text-sm text-gray-700">
+            Your choice will be saved in this browser. You can review
+            this information later using Privacy information.
+          </p>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPrivacyPromptOpen(false)}
+              disabled={checkingConsent}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void confirmAndProcess()}
+              disabled={checkingConsent}
+              className="rounded-lg bg-wikidata-blue px-3 py-2 text-sm text-white disabled:opacity-50">
+              Agree and process
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="rounded-lg border border-gray-300">
         <button
@@ -234,8 +362,8 @@ const EntityLinkingPanel = () => {
 
       <button
         type="button"
-        onClick={processPage}
-        disabled={!canProcess}
+        onClick={() => void handleProcessClick()}
+        disabled={!canProcess || checkingConsent || privacyPromptOpen}
         className="w-full rounded-lg bg-wikidata-blue px-4 py-2 text-white disabled:opacity-50">
         {state === "checking"
           ? "Checking page..."
