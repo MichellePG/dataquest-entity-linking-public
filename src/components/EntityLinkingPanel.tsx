@@ -6,6 +6,7 @@ import type {
 } from "~types/entityLinking"
 
 const PRIVACY_CONSENT_KEY = "dataquestAnnotationsConsentV1"
+const TAB_SETTINGS_PREFIX = "dataquestEntityLinkingTabV1:"
 
 type PanelState =
   | EntityLinkingProgress["status"]
@@ -18,7 +19,8 @@ const initialProgress: EntityLinkingProgress = {
   completedBatches: 0,
   totalBatches: 0,
   error: null,
-  provider: null
+  provider: null,
+  batchSize: null
 }
 
 const EntityLinkingPanel = () => {
@@ -35,10 +37,55 @@ const EntityLinkingPanel = () => {
   const [privacyPromptOpen, setPrivacyPromptOpen] = useState(false)
   const [checkingConsent, setCheckingConsent] = useState(false)
 
+  const persistPreference = async (
+    tabField: "provider" | "batchSize",
+    value: EntityLinkingProvider | number
+  ) => {
+    try {
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        currentWindow: true
+      })
+
+      if (tab?.id !== undefined) {
+        await chrome.storage.session.set({
+          [`${TAB_SETTINGS_PREFIX}${tab.id}:${tabField}`]: value
+        })
+      }
+    } catch (error) {
+      console.error("Could not save Entity Linking preference:", error)
+    }
+  }
+
   useEffect(() => {
     let active = true
+    let interval: number | undefined
 
-    const refreshStatus = async () => {
+    const validProvider = (value: unknown): value is EntityLinkingProvider =>
+      value === "combined" ||
+      value === "refined" ||
+      value === "opentapioca"
+
+    const validBatchSize = (value: unknown): value is number =>
+      value === 2500 ||
+      value === 5000 ||
+      value === 8000 ||
+      value === 12000
+
+    const updateStatus = (result: EntityLinkingProgress) => {
+      if (
+        !result ||
+        !["idle", "processing", "completed", "error"].includes(result.status)
+      ) {
+        throw new Error("Invalid processing status received.")
+      }
+
+      setProgress(result)
+      setState(result.status)
+      setError(result.error ?? "")
+    }
+
+    const initialize = async () => {
       try {
         const [tab] = await chrome.tabs.query({
           active: true,
@@ -49,46 +96,76 @@ const EntityLinkingPanel = () => {
           throw new Error("No active tab found.")
         }
 
-        const result = await chrome.tabs.sendMessage<
-          { type: string },
-          EntityLinkingProgress
-        >(tab.id, { type: "entity-linking:get-status" })
+        const providerTabKey =
+          `${TAB_SETTINGS_PREFIX}${tab.id}:provider`
+        const batchTabKey =
+          `${TAB_SETTINGS_PREFIX}${tab.id}:batchSize`
+
+        const [tabStored, result] = await Promise.all([
+          chrome.storage.session.get([
+            providerTabKey,
+            batchTabKey
+          ]),
+          chrome.tabs.sendMessage<
+            { type: string },
+            EntityLinkingProgress
+          >(tab.id, { type: "entity-linking:get-status" })
+        ])
 
         if (!active) return
 
-        if (
-          !result ||
-          !["idle", "processing", "completed", "error"].includes(result.status)
-        ) {
-          throw new Error("Invalid processing status received.")
-        }
+        updateStatus(result)
 
-        setProgress(result)
-        setState(result.status)
-        setError(result.error ?? "")
+        const preferredProvider = tabStored[providerTabKey]
+        const preferredBatch = tabStored[batchTabKey]
+        setSelectedProvider(
+          validProvider(preferredProvider)
+            ? preferredProvider
+            : validProvider(result.provider)
+            ? result.provider
+            : "combined"
+        )
 
-        if (result.provider !== null) {
-          setSelectedProvider(result.provider)
-        }
-      } catch (err: unknown) {
+        setSelectedBatchSize(
+          validBatchSize(preferredBatch)
+            ? preferredBatch
+            : validBatchSize(result.batchSize)
+            ? result.batchSize
+            : 8000
+        )
+
+        interval = window.setInterval(() => {
+          void chrome.tabs.sendMessage<
+            { type: string },
+            EntityLinkingProgress
+          >(tab.id, { type: "entity-linking:get-status" })
+            .then((current) => {
+              if (active) updateStatus(current)
+            })
+            .catch((error) => {
+              if (active) {
+                console.error("Could not refresh Entity Linking status:", error)
+                setState("unavailable")
+              }
+            })
+        }, 1500)
+      } catch (error) {
         if (!active) return
 
         setState("unavailable")
         setError(
           "Annotations are not available on this page. " +
-            "Try a supported article and reload it."
+          "Try a supported article and reload it."
         )
+        console.error("Could not initialize Entity Linking:", error)
       }
     }
 
-    void refreshStatus()
-    const interval = window.setInterval(() => {
-      void refreshStatus()
-    }, 1500)
+    void initialize()
 
     return () => {
       active = false
-      window.clearInterval(interval)
+      if (interval !== undefined) window.clearInterval(interval)
     }
   }, [])
 
@@ -123,7 +200,8 @@ const EntityLinkingPanel = () => {
         completedBatches: 0,
         totalBatches: 0,
         error: null,
-        provider: selectedProvider
+        provider: selectedProvider,
+        batchSize: selectedBatchSize
       })
       setState("processing")
     } catch (err: unknown) {
@@ -317,11 +395,15 @@ const EntityLinkingPanel = () => {
               <select
                 id="entity-linking-provider"
                 value={selectedProvider}
-                onChange={(event) =>
-                  setSelectedProvider(
+                onChange={(event) => {
+                  const provider =
                     event.target.value as EntityLinkingProvider
+                  setSelectedProvider(provider)
+                  void persistPreference(
+                    "provider",
+                    provider
                   )
-                }
+                }}
                 disabled={!canProcess}
                 className="w-full rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900 disabled:opacity-50">
                 <option value="combined">
@@ -341,9 +423,14 @@ const EntityLinkingPanel = () => {
               <select
                 id="entity-linking-batch-size"
                 value={selectedBatchSize}
-                onChange={(event) =>
-                  setSelectedBatchSize(Number(event.target.value))
-                }
+                onChange={(event) => {
+                  const batchSize = Number(event.target.value)
+                  setSelectedBatchSize(batchSize)
+                  void persistPreference(
+                    "batchSize",
+                    batchSize
+                  )
+                }}
                 disabled={!canProcess}
                 className="w-full rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900 disabled:opacity-50">
                 <option value={2500}>2,500 characters</option>
@@ -377,6 +464,18 @@ const EntityLinkingPanel = () => {
           ? "Retry processing"
           : "Process page"}
       </button>
+
+      {progress.provider !== null &&
+        progress.batchSize !== null &&
+        progress.status !== "idle" && (
+          <p className="text-xs text-gray-600">
+            Current page: {progress.provider === "combined"
+              ? "Combined"
+              : progress.provider === "refined"
+              ? "ReFinED"
+              : "OpenTapioca"} · {progress.batchSize.toLocaleString("en-US")} characters
+          </p>
+        )}
 
       {state === "processing" && (
         <div className="space-y-2" role="status">

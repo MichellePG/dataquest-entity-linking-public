@@ -33,6 +33,7 @@ export interface EntityLinkingProgress {
   totalBatches: number
   error: string | null
   provider: EntityLinkingProvider | null
+  batchSize: number | null
 }
 
 export interface EntityLinkingMessageRequest {

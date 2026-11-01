@@ -70,7 +70,8 @@ const progress: EntityLinkingProgress = {
   completedBatches: 0,
   totalBatches: 0,
   error: null,
-  provider: null
+  provider: null,
+  batchSize: null
 }
 
 const entitiesById = new Map<string, LinkedEntity>()
@@ -110,6 +111,7 @@ const processPage = async (
     progress.totalBatches = 0
     progress.error = null
     progress.provider = provider
+    progress.batchSize = batchSize
     const paragraphs = Array.from(
       document.querySelectorAll<HTMLParagraphElement>("p")
     ).filter((paragraph) => (paragraph.textContent ?? "").trim().length > 0)
