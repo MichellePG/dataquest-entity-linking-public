@@ -110,7 +110,7 @@ const Welcome = () => {
             <p className="text-blue-700">
               In Advanced options, you can choose the recognition provider
               and adjust the target batch size. The defaults are Combined
-              and 7,500 characters.
+              and 8,000 characters.
             </p>
           </div>
         )}
