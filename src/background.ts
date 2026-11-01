@@ -7,22 +7,6 @@ import type {
   EntityMetadataMessageResult
 } from "~types/entityLinking"
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.action === "changeIcon") {
-    chrome.action.setIcon(
-      {
-        path: "/icon-green.png"
-      },
-      () => {
-        console.log("Icon changed")
-        sendResponse({ success: true })
-      }
-    )
-    return true // Indicates we will send a response asynchronously
-  }
-  return false // No async response needed for other messages
-})
-
 chrome.runtime.onMessage.addListener(
   (
     message: EntityLinkingMessageRequest,
@@ -70,19 +54,6 @@ chrome.runtime.onMessage.addListener(
     return true
   }
 )
-
-// Reset the icon to default on tab change
-
-chrome.tabs.onActivated.addListener(() => {
-  chrome.action.setIcon(
-    {
-      path: "/icon-normal.png"
-    },
-    () => {
-      console.log("Icon reset to default")
-    }
-  )
-})
 
 type SparqlBinding = {
   s: { type: string; value: string }

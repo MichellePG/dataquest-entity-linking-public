@@ -129,7 +129,6 @@ const useWikidata = (pageURL) => {
       if (extractedData.length > 0) {
         setEntityData(extractedData)
         storage.set("wikidata-iri", extractedData)
-        chrome.runtime.sendMessage({ action: "changeIcon" })
       } else {
         setEntityData([])
       }
