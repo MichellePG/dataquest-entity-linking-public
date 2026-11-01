@@ -256,8 +256,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return false
   }
 
-  const batchSize = message.batchSize ?? 7500
-  const allowedBatchSizes = [2500, 5000, 7500, 8000]
+  const batchSize = message.batchSize ?? 8000
+  const allowedBatchSizes = [2500, 5000, 8000, 12000]
 
   if (!allowedBatchSizes.includes(batchSize)) {
     sendResponse({ ok: false, error: "Invalid batch size" })

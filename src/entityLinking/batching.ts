@@ -6,7 +6,7 @@ export type TextBatch = {
 
 export const splitTextIntoBatches = (
   paragraphs: string[],
-  targetSize = 7500,
+  targetSize = 8000,
   separator = "\n\n"
 ): TextBatch[] => {
   if (!Number.isInteger(targetSize) || targetSize <= 0) {
