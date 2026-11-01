@@ -194,7 +194,7 @@ const processPage = async (
             console.error(
               "[Pipeline 2] Entity Linking DOM annotation " +
                 "could not be created:",
-              { mention, start, end }
+              { start, end }
             )
           }
         })
@@ -221,7 +221,7 @@ const processPage = async (
 
     console.error(
       `[Pipeline 2] Processing failed after ${completedBatches} batches:`,
-      error
+      error instanceof Error ? error.name : "UnknownError"
     )
 
     if (completedBatches > 0) {

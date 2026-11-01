@@ -67,8 +67,6 @@ LIMIT 100
       if (extractedData.length > 0) {
         setOfficialWebsiteData(extractedData)
         storage.set("wikidata-iri", extractedData)
-        // send message to background script to change the icon
-        // chrome.runtime.sendMessage({ action: "changeIcon" })
       } else {
         setOfficialWebsiteData([])
       }

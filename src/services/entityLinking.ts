@@ -123,12 +123,11 @@ export const linkText = async (
     return parseLinkResponse(await response.json(), text.length)
   } catch (error: unknown) {
     const name = error instanceof Error ? error.name : typeof error
-    const message = error instanceof Error ? error.message : String(error)
 
     console.error(
       `[Pipeline 2 HTTP] Request ${requestId} failed ` +
         `after ${((performance.now() - startedAt) / 1000).toFixed(2)}s:`,
-      { name, message }
+      { name }
     )
 
     if (error instanceof DOMException && error.name === "AbortError") {

@@ -72,11 +72,6 @@ const fetchWikidata = async (originalURL: string, processedURL: string) => {
 
   // If no formatter URLs found, return empty results
   if (!formatterUrls || formatterUrls.length === 0) {
-    console.log(
-      `[useWikidata] No formatter URLs found for domain: ${getPrefix(
-        originalURL
-      )}`
-    )
     return { results: { bindings: [] } }
   }
 
@@ -85,16 +80,9 @@ const fetchWikidata = async (originalURL: string, processedURL: string) => {
 
   // If no matches found, return empty results
   if (propertyRawIdPairs.length === 0) {
-    console.log(
-      `[useWikidata] No formatter pattern matches for URL: ${processedURL}`
-    )
     return { results: { bindings: [] } }
   }
 
-  console.log(
-    `[useWikidata] Found ${propertyRawIdPairs.length} property-rawId matches:`,
-    propertyRawIdPairs
-  )
 
   // Generate and execute SPARQL query with pre-computed property-rawId pairs
   const query = generateEntityQuery(propertyRawIdPairs)
@@ -103,7 +91,6 @@ const fetchWikidata = async (originalURL: string, processedURL: string) => {
   const response = await fetch(endpoint, {
     headers: { Accept: "application/sparql-results+json" }
   })
-  console.log("Wikidata response:", response)
   if (!response.ok) {
     throw new Error("Network response was not ok")
   }

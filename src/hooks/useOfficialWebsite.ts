@@ -12,12 +12,40 @@ const useOfficialWebsite = (pageURL) => {
   const storage = new Storage({ area: "local" })
 
   useEffect(() => {
-    // Function to generate the default SPARQL query with the given URL
-    const generateDefaultQuery = (url) => `
+    const sanitizeUrl = (rawUrl: string): string | null => {
+      try {
+        const url = new URL(rawUrl)
+
+        if (!["http:", "https:"].includes(url.protocol)) {
+          return null
+        }
+
+        url.username = ""
+        url.password = ""
+        url.search = ""
+        url.hash = ""
+
+        return url.href
+      } catch {
+        return null
+      }
+    }
+
+    const generateDefaultQuery = (url: string) => {
+      const alternativeUrl = url.endsWith("/")
+        ? url.slice(0, -1)
+        : `${url}/`
+
+      const formatIri = (value: string) =>
+        `<${value.replace(/[<>"{}|^`\\\\]/g, (char) =>
+          encodeURIComponent(char)
+        )}>`
+
+      return `
 SELECT ?iri ?iriLabel WHERE {
   VALUES ?uri {
-    <${url}>
-    <${url.slice(0, -1)}>
+    ${formatIri(url)}
+    ${formatIri(alternativeUrl)}
   }
   
   ?iri wdt:P2699|wdt:P856|wdt:P854|wdt:P1065|wdt:P1581|wdt:P973|wdt:P8214|wdt:P7014|wdt:P6378|wdt:P7101|wdt:P2888 ?uri .
@@ -25,8 +53,16 @@ SELECT ?iri ?iriLabel WHERE {
 }
 LIMIT 100
     `
+    }
 
-    const query = generateDefaultQuery(pageURL)
+    const sanitizedUrl = sanitizeUrl(pageURL)
+
+    if (!sanitizedUrl) {
+      setOfficialWebsiteData([])
+      return
+    }
+
+    const query = generateDefaultQuery(sanitizedUrl)
     fetchWikidata(query)
   }, [pageURL])
 
@@ -57,8 +93,6 @@ LIMIT 100
       if (extractedData.length > 0) {
         setOfficialWebsiteData(extractedData)
         storage.set("wikidata-iri", extractedData)
-        // send message to background script to change the icon
-        // chrome.runtime.sendMessage({ action: "changeIcon" });
       } else {
         setOfficialWebsiteData([])
       }

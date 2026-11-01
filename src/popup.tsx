@@ -12,8 +12,8 @@ import Tabs from "~components/Tabs"
 import TitleCard from "~components/TitleCard"
 import Welcome from "~components/Welcome"
 import WikiSiteLinks from "~components/WikiSiteLinks"
-import useOfficialWebsite from "~hooks/useOfficialWebsite" // Assuming your hook is in the hooks folder
-import useWikidata from "~hooks/useWikidata" // Assuming your hook is in the hooks folder
+import useOfficialWebsite from "~hooks/useOfficialWebsite"
+import useWikidata from "~hooks/useWikidata"
 
 import "~style.css"
 
