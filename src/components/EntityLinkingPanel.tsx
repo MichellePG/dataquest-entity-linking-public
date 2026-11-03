@@ -465,6 +465,13 @@ const EntityLinkingPanel = () => {
           : "Process page"}
       </button>
 
+      {state === "processing" && (
+        <p className="text-xs text-gray-600">
+          You can close this popup while processing continues.
+          Reopen it to check the progress.
+        </p>
+      )}
+
       {progress.provider !== null &&
         progress.batchSize !== null &&
         progress.status !== "idle" && (
