@@ -141,3 +141,10 @@ DataQuest integrates the following entity linking systems through its remote bac
 - **[OpenTapioca](https://github.com/opentapioca/opentapioca):** A Wikidata entity linking system developed by Antonin Delpeuch, released under the Apache License 2.0.
 
 DataQuest also relies on **[Wikidata](https://www.wikidata.org/)** for entity identifiers and information.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+
+The original DataQuest extension was developed by Diego Pizarro (2023).
+The text-based entity linking extension was developed by Michelle Pérez (2026).
