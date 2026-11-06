@@ -23,6 +23,137 @@ const initialProgress: EntityLinkingProgress = {
   batchSize: null
 }
 
+const getProcessingErrorDetails = (error: string) => {
+  const httpMatch = error.match(/\bHTTP\s+(\d{3})\b/i)
+  const status = httpMatch ? Number(httpMatch[1]) : null
+
+  if (status !== null) {
+    const technicalDetails = `HTTP ${status}`
+
+    if (status === 404) {
+      return {
+        title: "Processing service not found",
+        message:
+          "The requested processing service could not be found. " +
+          "Please try again later.",
+        technicalDetails
+      }
+    }
+
+    if (status === 500) {
+      return {
+        title: "Server processing error",
+        message:
+          "The server encountered a problem while analyzing the text. " +
+          "Please try again later.",
+        technicalDetails
+      }
+    }
+
+    if (status === 400 || status === 422) {
+      return {
+        title: "Invalid processing request",
+        message:
+          "The server could not process the submitted text. " +
+          "Please try again.",
+        technicalDetails
+      }
+    }
+
+    if (status === 408) {
+      return {
+        title: "Request timed out",
+        message:
+          "The server did not receive the complete request in time. " +
+          "Please try again.",
+        technicalDetails
+      }
+    }
+
+    if (status === 429) {
+      return {
+        title: "Too many requests",
+        message:
+          "The service is receiving too many requests. " +
+          "Please wait a moment before trying again.",
+        technicalDetails
+      }
+    }
+
+    if (status === 502 || status === 503) {
+      return {
+        title: "Processing service unavailable",
+        message:
+          "The processing service is temporarily unavailable. " +
+          "Please try again later.",
+        technicalDetails
+      }
+    }
+
+    if (status === 504) {
+      return {
+        title: "Server response timed out",
+        message:
+          "The processing service took too long to respond. " +
+          "Please try again later.",
+        technicalDetails
+      }
+    }
+
+    return {
+      title: "Processing request failed",
+      message:
+        "The server could not complete the request. " +
+        "Please try again later.",
+      technicalDetails
+    }
+  }
+
+  if (/timed out/i.test(error)) {
+    return {
+      title: "Processing timed out",
+      message:
+        "The request took too long to complete. " +
+        "Please try again later.",
+      technicalDetails: null
+    }
+  }
+
+  if (/failed to fetch|networkerror|network request failed/i.test(error)) {
+    return {
+      title: "Connection error",
+      message:
+        "Could not connect to the Entity Linking server. " +
+        "Please check your connection and try again.",
+      technicalDetails: null
+    }
+  }
+
+  if (/invalid .*entity linking response|invalid entities in entity linking response/i.test(error)) {
+    return {
+      title: "Unexpected server response",
+      message:
+        "The processing service returned an unexpected response. " +
+        "Please try again later.",
+      technicalDetails: null
+    }
+  }
+
+  if (error === "No paragraphs found on this page") {
+    return {
+      title: "No paragraphs found",
+      message: "No text paragraphs were found on this page.",
+      technicalDetails: null
+    }
+  }
+
+  return {
+    title: "Could not complete processing",
+    message: error || "An unexpected error occurred.",
+    technicalDetails: null
+  }
+}
+
 const EntityLinkingPanel = () => {
   const [state, setState] = useState<PanelState>("checking")
   const [progress, setProgress] =
@@ -261,6 +392,7 @@ const EntityLinkingPanel = () => {
     }
   }
 
+  const errorDetails = getProcessingErrorDetails(error)
   const hasPartialResults = progress.completedBatches > 0
   const canProcess =
     state === "idle" || state === "completed" || state === "error"
@@ -516,13 +648,27 @@ const EntityLinkingPanel = () => {
       )}
 
       {state === "error" && (
-        <div className="space-y-2" role="alert">
-          <p className="text-sm text-red-700">{error}</p>
+        <div
+          className="rounded-lg border border-red-300 bg-red-500/[0.08] p-3 space-y-2"
+          role="alert">
+          <div className="space-y-1">
+            <p className="flex items-center gap-2 text-sm font-semibold text-red-800">
+              <span aria-hidden="true">⚠</span>
+              {errorDetails.title}
+            </p>
+            <p className="text-sm text-gray-700">
+              {errorDetails.message}
+            </p>
+            {errorDetails.technicalDetails && (
+              <p className="text-xs text-gray-500">
+                Technical details: {errorDetails.technicalDetails}
+              </p>
+            )}
+          </div>
           {hasPartialResults && (
             <p className="text-sm text-gray-700">
               {progress.completedBatches} of {progress.totalBatches} batches
-              completed. Reload the page before retrying to avoid duplicate
-              annotations.
+              completed. Annotations from completed batches remain available.
             </p>
           )}
         </div>
