@@ -178,7 +178,7 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
   const image = document.createElement("img")
   image.setAttribute("data-entity-card-image", "")
   image.alt = ""
-  image.loading = "lazy"
+  image.loading = "eager"
   image.decoding = "async"
   image.style.display = "none"
   image.style.width = "72px"
@@ -186,10 +186,6 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
   image.style.objectFit = "cover"
   image.style.borderRadius = "6px"
   image.style.flexShrink = "0"
-
-  image.addEventListener("error", () => {
-    image.style.display = "none"
-  })
 
   content.appendChild(textContent)
   content.appendChild(image)
@@ -308,8 +304,21 @@ const updateCard = (
   }
 
   if (image && metadata.imageUrl) {
-    image.src = metadata.imageUrl
+    const originalImageUrl = metadata.originalImageUrl
+    let usingOriginal = false
+
+    image.onerror = () => {
+      if (!usingOriginal && originalImageUrl) {
+        usingOriginal = true
+        image.src = originalImageUrl
+        return
+      }
+
+      image.style.display = "none"
+    }
+
     image.alt = metadata.label ?? entity.mention
+    image.src = metadata.imageUrl
     image.style.display = "block"
   }
 

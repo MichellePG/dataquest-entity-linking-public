@@ -51,6 +51,7 @@ export interface EntityMetadata {
   label: string | null
   description: string | null
   imageUrl: string | null
+  originalImageUrl: string | null
   wikidataUrl: string
   wikipediaUrl: string | null
 }

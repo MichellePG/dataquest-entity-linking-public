@@ -32,14 +32,29 @@ type WikidataResponse = {
 
 const isQid = (qid: string): boolean => /^Q[1-9]\d*$/.test(qid)
 
-const getImageUrl = (entity: WikidataEntity): string | null => {
+const getImageUrls = (
+  entity: WikidataEntity
+): {
+  imageUrl: string | null
+  originalImageUrl: string | null
+} => {
   const value = entity.claims?.P18?.[0]?.mainsnak?.datavalue?.value
 
-  if (typeof value !== "string") return null
+  if (typeof value !== "string" || !value.trim()) {
+    return {
+      imageUrl: null,
+      originalImageUrl: null
+    }
+  }
 
-  return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(
-    value
-  )}`
+  const encodedFilename = encodeURIComponent(value)
+
+  return {
+    imageUrl:
+      `https://commons.wikimedia.org/w/index.php?title=Special:Redirect/file/${encodedFilename}&width=160`,
+    originalImageUrl:
+      `https://commons.wikimedia.org/wiki/Special:FilePath/${encodedFilename}`
+  }
 }
 
 export const fetchEntityMetadata = async (
@@ -84,6 +99,7 @@ export const fetchEntityMetadata = async (
   }
 
   const wikipediaSitelink = entity.sitelinks?.enwiki
+  const imageUrls = getImageUrls(entity)
 
   return {
     qid,
@@ -93,7 +109,8 @@ export const fetchEntityMetadata = async (
       wikipediaSitelink?.title ??
       null,
     description: entity.descriptions?.en?.value ?? null,
-    imageUrl: getImageUrl(entity),
+    imageUrl: imageUrls.imageUrl,
+    originalImageUrl: imageUrls.originalImageUrl,
     wikidataUrl: `https://www.wikidata.org/wiki/${qid}`,
     wikipediaUrl: wikipediaSitelink?.url ?? null
   }
