@@ -29,6 +29,32 @@ const createExternalLink = (
   link.style.color = "#3366cc"
   link.style.textDecoration = "none"
   link.style.cursor = "pointer"
+  link.style.display = "inline-flex"
+  link.style.alignItems = "center"
+  link.style.gap = "4px"
+  link.style.whiteSpace = "nowrap"
+
+  const svgNS = "http://www.w3.org/2000/svg"
+  const icon = document.createElementNS(svgNS, "svg")
+  icon.setAttribute("viewBox", "0 0 24 24")
+  icon.setAttribute("width", "12")
+  icon.setAttribute("height", "12")
+  icon.setAttribute("fill", "none")
+  icon.setAttribute("stroke", "currentColor")
+  icon.setAttribute("stroke-width", "1.8")
+  icon.setAttribute("stroke-linecap", "round")
+  icon.setAttribute("stroke-linejoin", "round")
+  icon.setAttribute("aria-hidden", "true")
+  icon.style.flexShrink = "0"
+
+  const path = document.createElementNS(svgNS, "path")
+  path.setAttribute(
+    "d",
+    "M15 3h6v6 M10 14 21 3 M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6"
+  )
+
+  icon.appendChild(path)
+  link.appendChild(icon)
 
   return link
 }
@@ -42,7 +68,7 @@ const getStatusLabel = (entity: LinkedEntity): string | null => {
     case "opentapioca_only":
       return "OpenTapioca"
     case "conflict":
-      return "Conflict between providers"
+      return "Different entities identified"
     default:
       return null
   }
@@ -56,22 +82,26 @@ const appendConflictAlternatives = (
 
   const section = document.createElement("div")
   section.style.marginTop = "10px"
-  section.style.paddingTop = "8px"
+  section.style.paddingTop = "10px"
   section.style.borderTop = "1px solid #eaecf0"
 
   const heading = document.createElement("div")
   heading.textContent = "Alternatives"
-  heading.style.fontSize = "12px"
+  heading.style.fontSize = "13px"
   heading.style.fontWeight = "600"
-  heading.style.marginBottom = "6px"
-
+  heading.style.marginBottom = "8px"
   section.appendChild(heading)
 
   entity.alternatives.forEach((alternative, index) => {
     const row = document.createElement("div")
     row.setAttribute("data-entity-alternative", String(index))
-    row.style.fontSize = "13px"
-    row.style.marginTop = "5px"
+    row.style.backgroundColor = "#f8f9fa"
+    row.style.borderRadius = "6px"
+    row.style.padding = "9px 11px"
+    row.style.marginTop = index === 0 ? "0" : "8px"
+    row.style.lineHeight = "1.45"
+    row.style.overflowWrap = "break-word"
+    row.style.fontFamily = "inherit"
 
     const source =
       alternative.source === "refined"
@@ -80,32 +110,56 @@ const appendConflictAlternatives = (
           ? "OpenTapioca"
           : alternative.source
 
+    const provider = document.createElement("div")
+    provider.textContent = source
+    provider.style.fontSize = "12px"
+    provider.style.fontWeight = "600"
+    provider.style.color = "#54595d"
+    row.appendChild(provider)
+
     if (alternative.qid) {
-      const label = document.createElement("span")
+      const label = document.createElement("div")
       label.setAttribute("data-entity-alternative-label", "")
       label.textContent = alternative.qid
+      label.style.fontSize = "13px"
+      label.style.fontWeight = "500"
+      label.style.marginTop = "4px"
+      label.style.color = "#202122"
+      row.appendChild(label)
+
+      const links = document.createElement("div")
+      links.style.display = "flex"
+      links.style.flexWrap = "wrap"
+      links.style.alignItems = "center"
+      links.style.columnGap = "18px"
+      links.style.rowGap = "3px"
+      links.style.fontSize = "12px"
+      links.style.marginTop = "5px"
 
       const qidLink = createExternalLink(
         alternative.qid,
         `https://www.wikidata.org/wiki/${alternative.qid}`
       )
       qidLink.setAttribute("data-entity-alternative-qid", "")
-      qidLink.style.marginLeft = "5px"
 
       const wikipediaLink = createExternalLink("Wikipedia", "#")
-      wikipediaLink.setAttribute("data-entity-alternative-wikipedia", "")
+      wikipediaLink.setAttribute(
+        "data-entity-alternative-wikipedia",
+        ""
+      )
       wikipediaLink.style.display = "none"
-      wikipediaLink.style.marginLeft = "7px"
+      wikipediaLink.style.marginLeft = "0"
 
-      const provider = document.createElement("span")
-      provider.textContent = ` - ${source}`
-
-      row.appendChild(label)
-      row.appendChild(qidLink)
-      row.appendChild(wikipediaLink)
-      row.appendChild(provider)
+      links.appendChild(qidLink)
+      links.appendChild(wikipediaLink)
+      row.appendChild(links)
     } else {
-      row.textContent = `No entity - ${source}`
+      const missing = document.createElement("div")
+      missing.textContent = "No entity linked"
+      missing.style.fontSize = "13px"
+      missing.style.color = "#72777d"
+      missing.style.marginTop = "4px"
+      row.appendChild(missing)
     }
 
     section.appendChild(row)
@@ -119,7 +173,9 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
 
   card.setAttribute("data-entity-linking-card", "")
   card.style.position = "absolute"
-  card.style.width = "280px"
+  card.style.width = entity.status === "conflict" ? "340px" : "280px"
+  card.style.maxWidth = "calc(100vw - 24px)"
+  card.style.boxSizing = "border-box"
   card.style.padding = "12px"
   card.style.background = "#ffffff"
   card.style.color = "#202122"
@@ -153,7 +209,7 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
     entity.qid === null && entity.status !== "conflict"
       ? "No Wikidata entity linked"
       : entity.status === "conflict"
-      ? "Providers linked this mention differently"
+      ? ""
       : "Loading entity details..."
   description.style.marginTop = "4px"
   description.style.fontSize = "14px"
@@ -171,6 +227,10 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
     status.style.fontWeight = "600"
     status.style.color = "#72777d"
     textContent.appendChild(status)
+  }
+
+  if (entity.status === "conflict") {
+    description.style.display = "none"
   }
 
   textContent.appendChild(description)
@@ -198,14 +258,14 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
     footer.setAttribute("data-entity-card-footer", "")
     footer.style.display = "flex"
     footer.style.flexWrap = "wrap"
-    footer.style.gap = "10px"
+    footer.style.gap = "16px"
     footer.style.marginTop = "10px"
     footer.style.paddingTop = "8px"
     footer.style.borderTop = "1px solid #eaecf0"
     footer.style.fontSize = "13px"
 
     const wikidataLink = createExternalLink(
-      `Wikidata · ${entity.qid}`,
+      `Wikidata ${entity.qid}`,
       `https://www.wikidata.org/wiki/${entity.qid}`
     )
     wikidataLink.setAttribute("data-entity-card-wikidata", "")
