@@ -1,9 +1,13 @@
+import type { WikipediaMetadata } from "~services/wikipediaMetadata"
 import type {
   EntityMetadata,
   LinkedEntity
 } from "~types/entityLinking"
 
 type EntityMetadataLoader = (qid: string) => Promise<EntityMetadata>
+type WikipediaMetadataLoader = (
+  wikipediaUrl: string
+) => Promise<WikipediaMetadata>
 
 const getAnnotation = (
   root: HTMLElement,
@@ -186,6 +190,8 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
     '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
   card.style.zIndex = "2147483647"
   card.style.pointerEvents = "auto"
+  card.style.maxHeight = "calc(100vh - 24px)"
+  card.style.overflowY = "auto"
 
   const content = document.createElement("div")
   content.style.display = "flex"
@@ -250,6 +256,40 @@ const createCard = (entity: LinkedEntity): HTMLDivElement => {
   content.appendChild(textContent)
   content.appendChild(image)
   card.appendChild(content)
+
+  if (entity.qid && entity.status !== "conflict") {
+    const moreButton = document.createElement("button")
+    moreButton.type = "button"
+    moreButton.setAttribute("data-entity-card-more", "")
+    moreButton.textContent = "Show more"
+    moreButton.style.display = "none"
+    moreButton.style.marginTop = "10px"
+    moreButton.style.padding = "0"
+    moreButton.style.border = "none"
+    moreButton.style.background = "transparent"
+    moreButton.style.color = "#3366cc"
+    moreButton.style.fontSize = "13px"
+    moreButton.style.fontFamily = "inherit"
+    moreButton.style.cursor = "pointer"
+
+    const details = document.createElement("div")
+    details.setAttribute("data-entity-card-details", "")
+    details.style.display = "none"
+    details.style.marginTop = "8px"
+    details.style.paddingTop = "8px"
+    details.style.borderTop = "1px solid #eaecf0"
+    details.style.fontSize = "13px"
+    details.style.lineHeight = "1.5"
+    details.style.color = "#54595d"
+    details.style.overflowWrap = "break-word"
+    details.style.maxHeight = "160px"
+    details.style.overflowY = "auto"
+    details.style.overscrollBehavior = "contain"
+    details.style.paddingRight = "5px"
+
+    card.appendChild(moreButton)
+    card.appendChild(details)
+  }
 
   appendConflictAlternatives(card, entity)
 
@@ -328,6 +368,31 @@ const updateConflictAlternatives = (
   })
 }
 
+type ImageFallbackState = {
+  urls: string[]
+  nextIndex: number
+}
+
+const imageFallbackStates = new WeakMap<
+  HTMLImageElement,
+  ImageFallbackState
+>()
+
+const tryNextImage = (image: HTMLImageElement): void => {
+  const state = imageFallbackStates.get(image)
+  if (!state) return
+
+  const nextUrl = state.urls[state.nextIndex]
+  if (!nextUrl) {
+    image.style.display = "none"
+    return
+  }
+
+  state.nextIndex += 1
+  image.style.display = "block"
+  image.src = nextUrl
+}
+
 const updateCard = (
   card: HTMLDivElement,
   entity: LinkedEntity,
@@ -363,23 +428,21 @@ const updateCard = (
     }
   }
 
-  if (image && metadata.imageUrl) {
-    const originalImageUrl = metadata.originalImageUrl
-    let usingOriginal = false
+  if (image) {
+    const urls = [
+      metadata.imageUrl,
+      metadata.originalImageUrl
+    ].filter((url): url is string => Boolean(url))
 
-    image.onerror = () => {
-      if (!usingOriginal && originalImageUrl) {
-        usingOriginal = true
-        image.src = originalImageUrl
-        return
-      }
-
-      image.style.display = "none"
-    }
+    imageFallbackStates.set(image, {
+      urls: [...new Set(urls)],
+      nextIndex: 0
+    })
 
     image.alt = metadata.label ?? entity.mention
-    image.src = metadata.imageUrl
-    image.style.display = "block"
+    image.onerror = () => tryNextImage(image)
+
+    tryNextImage(image)
   }
 
   if (wikidataLink) {
@@ -390,6 +453,64 @@ const updateCard = (
     wikipediaLink.href = metadata.wikipediaUrl
     wikipediaLink.style.display = "inline"
   }
+}
+
+const updateWikipediaCard = (
+  card: HTMLDivElement,
+  metadata: EntityMetadata,
+  wikipedia: WikipediaMetadata
+): void => {
+  const image = card.querySelector<HTMLImageElement>(
+    "[data-entity-card-image]"
+  )
+
+  if (image && wikipedia.thumbnailUrl) {
+    const state = imageFallbackStates.get(image)
+
+    if (state) {
+      if (!state.urls.includes(wikipedia.thumbnailUrl)) {
+        state.urls.push(wikipedia.thumbnailUrl)
+      }
+
+      if (image.style.display === "none") {
+        tryNextImage(image)
+      }
+    }
+  }
+
+  const moreButton = card.querySelector<HTMLButtonElement>(
+    "[data-entity-card-more]"
+  )
+  const details = card.querySelector<HTMLElement>(
+    "[data-entity-card-details]"
+  )
+
+  const parsed = new DOMParser().parseFromString(
+    wikipedia.extract ?? "",
+    "text/html"
+  )
+  const firstParagraph = Array.from(
+    parsed.body.querySelectorAll("p")
+  ).find((paragraph) => (paragraph.textContent ?? "").trim().length > 0)
+
+  const extract = firstParagraph?.textContent?.trim() ?? ""
+  const description = metadata.description?.trim() ?? ""
+
+  if (!moreButton || !details || !extract) return
+
+  const normalize = (text: string) =>
+    text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+
+  const isRedundant =
+    normalize(extract) === normalize(description)
+
+  const hasAdditionalContent =
+    extract.length >= Math.max(140, description.length + 80)
+
+  if (isRedundant || !hasAdditionalContent) return
+
+  details.textContent = extract
+  moreButton.style.display = "block"
 }
 
 const showMetadataFallback = (card: HTMLDivElement): void => {
@@ -410,7 +531,8 @@ export type EntityLinkingHoverController = {
 export const setupEntityLinkingHover = (
   root: HTMLElement,
   entitiesById: Map<string, LinkedEntity>,
-  loadEntityMetadata: EntityMetadataLoader
+  loadEntityMetadata: EntityMetadataLoader,
+  loadWikipediaMetadata: WikipediaMetadataLoader
 ): EntityLinkingHoverController => {
   let activeEntityId: string | null = null
   let card: HTMLDivElement | null = null
@@ -451,8 +573,26 @@ export const setupEntityLinkingHover = (
 
     const bounds = annotation.getBoundingClientRect()
 
-    card.style.left = `${window.scrollX + bounds.left}px`
-    card.style.top = `${window.scrollY + bounds.bottom + 6}px`
+    const width = card.offsetWidth
+    const height = card.offsetHeight
+    const padding = 12
+
+    const left = Math.max(
+      padding,
+      Math.min(bounds.left, window.innerWidth - width - padding)
+    )
+
+    const below = bounds.bottom + 6
+    const above = bounds.top - height - 6
+    const top =
+      below + height <= window.innerHeight - padding
+        ? below
+        : above >= padding
+          ? above
+          : Math.max(padding, window.innerHeight - height - padding)
+
+    card.style.left = `${window.scrollX + left}px`
+    card.style.top = `${window.scrollY + top}px`
   }
 
   const showCard = (
@@ -482,6 +622,22 @@ export const setupEntityLinkingHover = (
     document.body.appendChild(currentCard)
     activeEntityId = entityId
 
+    const moreButton = currentCard.querySelector<HTMLButtonElement>(
+      "[data-entity-card-more]"
+    )
+    const details = currentCard.querySelector<HTMLElement>(
+      "[data-entity-card-details]"
+    )
+
+    moreButton?.addEventListener("click", () => {
+      if (!details) return
+
+      const expanded = details.style.display !== "none"
+      details.style.display = expanded ? "none" : "block"
+      moreButton.textContent = expanded ? "Show more" : "Show less"
+      positionCard(annotation)
+    })
+
     currentCard.addEventListener("mouseenter", () => {
       cancelRemoveCard()
       cancelSwitchCard()
@@ -506,6 +662,25 @@ export const setupEntityLinkingHover = (
           }
 
           updateCard(currentCard, entity, metadata)
+          positionCard(annotation)
+
+          if (!metadata.wikipediaUrl) return
+
+          loadWikipediaMetadata(metadata.wikipediaUrl)
+            .then((wikipedia) => {
+              if (
+                card !== currentCard ||
+                activeEntityId !== entityId
+              ) {
+                return
+              }
+
+              updateWikipediaCard(currentCard, metadata, wikipedia)
+              positionCard(annotation)
+            })
+            .catch(() => {
+              // Wikipedia is optional; keep the Wikidata card unchanged.
+            })
         })
         .catch((error: unknown) => {
           console.error(

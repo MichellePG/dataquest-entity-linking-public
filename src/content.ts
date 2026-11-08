@@ -1,4 +1,5 @@
 import type { PlasmoCSConfig } from "plasmo"
+import type { WikipediaMetadata } from "~services/wikipediaMetadata"
 
 import {
   annotateDomTextRange,
@@ -23,6 +24,56 @@ import type {
 
 export const config: PlasmoCSConfig = {
   matches: ["*://*/*"]
+}
+
+type WikipediaMetadataMessageRequest = {
+  type: "entity-linking:wikipedia-metadata"
+  wikipediaUrl: string
+}
+
+type WikipediaMetadataMessageResult =
+  | { ok: true; metadata: WikipediaMetadata }
+  | { ok: false; error: string }
+
+const wikipediaMetadataRequests = new Map<
+  string,
+  Promise<WikipediaMetadata>
+>()
+
+const getWikipediaMetadata = (
+  wikipediaUrl: string
+): Promise<WikipediaMetadata> => {
+  const cachedRequest = wikipediaMetadataRequests.get(wikipediaUrl)
+
+  if (cachedRequest) {
+    return cachedRequest
+  }
+
+  const request: WikipediaMetadataMessageRequest = {
+    type: "entity-linking:wikipedia-metadata",
+    wikipediaUrl
+  }
+
+  const metadataRequest = chrome.runtime
+    .sendMessage<
+      WikipediaMetadataMessageRequest,
+      WikipediaMetadataMessageResult
+    >(request)
+    .then((result) => {
+      if (result.ok === true) {
+        return result.metadata
+      }
+
+      throw new Error(result.error)
+    })
+    .catch((error: unknown) => {
+      wikipediaMetadataRequests.delete(wikipediaUrl)
+      throw error
+    })
+
+  wikipediaMetadataRequests.set(wikipediaUrl, metadataRequest)
+
+  return metadataRequest
 }
 
 const metadataRequests = new Map<string, Promise<EntityMetadata>>()
@@ -137,7 +188,8 @@ const processPage = async (
       hoverController = setupEntityLinkingHover(
         document.body,
         entitiesById,
-        getEntityMetadata
+        getEntityMetadata,
+        getWikipediaMetadata
       )
     }
 

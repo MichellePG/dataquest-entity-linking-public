@@ -1,5 +1,6 @@
 import { linkText } from "~services/entityLinking"
 import { fetchEntityMetadata } from "~services/wikidataMetadata"
+import { fetchWikipediaMetadata } from "~services/wikipediaMetadata"
 import type {
   EntityLinkingMessageRequest,
   EntityLinkingMessageResult,
@@ -48,6 +49,36 @@ chrome.runtime.onMessage.addListener(
       .then((metadata) => sendResponse({ ok: true, metadata }))
       .catch((error: unknown) => {
         const message = error instanceof Error ? error.message : "Unknown error"
+        sendResponse({ ok: false, error: message })
+      })
+
+    return true
+  }
+)
+
+type WikipediaMetadataMessageRequest = {
+  type: "entity-linking:wikipedia-metadata"
+  wikipediaUrl: string
+}
+
+chrome.runtime.onMessage.addListener(
+  (
+    message: WikipediaMetadataMessageRequest,
+    _sender,
+    sendResponse
+  ) => {
+    if (message?.type !== "entity-linking:wikipedia-metadata") return false
+
+    if (typeof message.wikipediaUrl !== "string") {
+      sendResponse({ ok: false, error: "Invalid Wikipedia URL" })
+      return false
+    }
+
+    fetchWikipediaMetadata(message.wikipediaUrl)
+      .then((metadata) => sendResponse({ ok: true, metadata }))
+      .catch((error: unknown) => {
+        const message =
+          error instanceof Error ? error.message : "Unknown error"
         sendResponse({ ok: false, error: message })
       })
 
