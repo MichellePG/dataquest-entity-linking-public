@@ -1,7 +1,7 @@
 {
   "name": "dataquest-entity-linking",
   "displayName": "DataQuest - Entity Linking",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Identify Wikidata entities from web pages and annotate entity mentions directly in the text.",
   "author": "Diego Pizarro and Michelle Pérez",
   "scripts": {
