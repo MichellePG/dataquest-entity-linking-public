@@ -310,7 +310,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return false
   }
 
-  const batchSize = message.batchSize ?? 8000
+  const batchSize = message.batchSize ?? 5000
   const allowedBatchSizes = [2500, 5000, 8000, 12000]
 
   if (!allowedBatchSizes.includes(batchSize)) {

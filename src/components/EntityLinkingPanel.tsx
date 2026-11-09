@@ -162,7 +162,7 @@ const EntityLinkingPanel = () => {
   const [selectedProvider, setSelectedProvider] =
     useState<EntityLinkingProvider>("combined")
 
-  const [selectedBatchSize, setSelectedBatchSize] = useState(8000)
+  const [selectedBatchSize, setSelectedBatchSize] = useState(5000)
   const [advancedOptionsOpen, setAdvancedOptionsOpen] = useState(false)
   const [privacyDetailsOpen, setPrivacyDetailsOpen] = useState(false)
   const [privacyPromptOpen, setPrivacyPromptOpen] = useState(false)
@@ -262,7 +262,7 @@ const EntityLinkingPanel = () => {
             ? preferredBatch
             : validBatchSize(result.batchSize)
             ? result.batchSize
-            : 8000
+            : 5000
         )
 
         interval = window.setInterval(() => {
@@ -566,8 +566,8 @@ const EntityLinkingPanel = () => {
                 disabled={!canProcess}
                 className="w-full rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900 disabled:opacity-50">
                 <option value={2500}>2,500 characters</option>
-                <option value={5000}>5,000 characters</option>
-                <option value={8000}>8,000 characters (default)</option>
+                <option value={5000}>5,000 characters (default)</option>
+                <option value={8000}>8,000 characters</option>
                 <option value={12000}>12,000 characters</option>
               </select>
               <p className="text-xs text-gray-600">
