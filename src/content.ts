@@ -7,6 +7,7 @@ import {
   getDomTextMap
 } from "~entityLinking/domText"
 import { splitTextIntoBatches } from "~entityLinking/batching"
+import { hasValidMentionBoundaries } from "~entityLinking/mentionBoundaries"
 import {
   setupEntityLinkingHover,
   type EntityLinkingHoverController
@@ -223,6 +224,7 @@ const processPage = async (
       )
 
       globalEntities
+        .filter((entity) => hasValidMentionBoundaries(text, entity))
         .map((entity, index) => ({ entity, index }))
         .sort((a, b) => b.entity.start - a.entity.start)
         .forEach(({ entity, index }) => {
