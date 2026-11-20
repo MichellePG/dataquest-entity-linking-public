@@ -7,6 +7,7 @@ import {
   getDomTextMap
 } from "~entityLinking/domText"
 import { splitTextIntoBatches } from "~entityLinking/batching"
+import { isCommonWordMention } from "~entityLinking/commonWordFilter"
 import { hasValidMentionBoundaries } from "~entityLinking/mentionBoundaries"
 import {
   setupEntityLinkingHover,
@@ -225,6 +226,7 @@ const processPage = async (
 
       globalEntities
         .filter((entity) => hasValidMentionBoundaries(text, entity))
+        .filter((entity) => !isCommonWordMention(entity.mention))
         .map((entity, index) => ({ entity, index }))
         .sort((a, b) => b.entity.start - a.entity.start)
         .forEach(({ entity, index }) => {
