@@ -1,5 +1,9 @@
 /**
- * English stop-word list from spaCy.
+ * English stop-word list adapted from spaCy.
+ * Source: https://github.com/explosion/spaCy/blob/master/spacy/lang/en/stop_words.py
+ *
+ * spaCy is licensed under the MIT License.
+ * Its copyright notice is retained in the repository LICENSE.
  */
 const COMMON_WORDS = new Set<string>([
   "'d",
