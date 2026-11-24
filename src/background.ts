@@ -1,4 +1,8 @@
 import { linkText } from "~services/entityLinking"
+import {
+  cacheEntities,
+  getCachedEntities
+} from "~entityLinking/sessionCache"
 import { fetchEntityMetadata } from "~services/wikidataMetadata"
 import { fetchWikipediaMetadata } from "~services/wikipediaMetadata"
 import type {
@@ -7,6 +11,34 @@ import type {
   EntityMetadataMessageRequest,
   EntityMetadataMessageResult
 } from "~types/entityLinking"
+
+const linkTextWithSessionCache = async (
+  text: string,
+  provider: EntityLinkingMessageRequest["provider"]
+) => {
+  try {
+    const cached = await getCachedEntities(text, provider)
+
+    if (cached !== null) {
+      console.log("[Pipeline 2 Cache] HIT")
+      return { entities: cached }
+    }
+
+    console.log("[Pipeline 2 Cache] MISS")
+  } catch (error: unknown) {
+    console.warn("[Pipeline 2 Cache] Read failed; using backend")
+  }
+
+  const result = await linkText(text, provider)
+
+  try {
+    await cacheEntities(text, provider, result.entities)
+  } catch (error: unknown) {
+    console.warn("[Pipeline 2 Cache] Write failed; result returned")
+  }
+
+  return result
+}
 
 chrome.runtime.onMessage.addListener(
   (
@@ -21,7 +53,7 @@ chrome.runtime.onMessage.addListener(
       return false
     }
 
-    linkText(message.text, message.provider)
+    linkTextWithSessionCache(message.text, message.provider)
       .then(({ entities }) => sendResponse({ ok: true, entities }))
       .catch((error: unknown) => {
         const message = error instanceof Error ? error.message : "Unknown error"

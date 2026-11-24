@@ -69,7 +69,7 @@ const isLinkedEntity = (
   )
 }
 
-const parseLinkResponse = (value: unknown, textLength: number): LinkResponse => {
+export const parseLinkResponse = (value: unknown, textLength: number): LinkResponse => {
   if (typeof value !== "object" || value === null) {
     throw new Error("Invalid Entity Linking response")
   }

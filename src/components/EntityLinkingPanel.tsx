@@ -5,7 +5,7 @@ import type {
   EntityLinkingProvider
 } from "~types/entityLinking"
 
-const PRIVACY_CONSENT_KEY = "dataquestAnnotationsConsentV1"
+const PRIVACY_CONSENT_KEY = "dataquestAnnotationsConsentV2"
 const TAB_SETTINGS_PREFIX = "dataquestEntityLinkingTabV1:"
 
 type PanelState =
@@ -439,6 +439,12 @@ const EntityLinkingPanel = () => {
               Processing is initiated by you. The server infrastructure
               may retain request logs.
             </p>
+            <p>
+              Entity-linking results may be cached temporarily in this
+              browser session to avoid repeated processing. The cache
+              does not store the original paragraph text and is cleared
+              when the extension session ends.
+            </p>
           </div>
         )}
       </div>
@@ -464,6 +470,13 @@ const EntityLinkingPanel = () => {
             This may include private or sensitive information, as well
             as text outside the main article. Only continue if you are
             comfortable sharing the page's paragraph text.
+          </p>
+
+          <p className="text-sm text-gray-700">
+            Entity-linking results may be stored temporarily in this
+            browser session to avoid repeated requests. The cache does
+            not store the original paragraph text and is cleared when
+            the extension session ends.
           </p>
 
           <p className="text-sm text-gray-700">
