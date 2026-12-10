@@ -4,6 +4,14 @@ DataQuest is a browser extension for exploring connections between web pages and
 
 This version extends the original DataQuest project developed by Diego Pizarro with text-based entity linking and inline semantic annotations.
 
+
+## Installation
+
+DataQuest - Entity Linking is available on the
+[Chrome Web Store](https://chromewebstore.google.com/detail/dataquest-entity-linking/ioolapblnaelnbndbfiefhmboghpinod).
+
+The extension can be installed directly from the store without building the project locally.
+
 ## Features
 
 ### Explore the main entity of a webpage
